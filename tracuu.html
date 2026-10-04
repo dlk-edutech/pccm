@@ -54,7 +54,7 @@
         th, td { padding: 12px 10px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); font-size: 13px; }
         th:last-child, td:last-child { border-right: none; }
         
-        /* Tối ưu CỰC ĐẠI cho TKB Toàn trường (Ép nhỏ font, nét mảnh, thu hẹp padding) */
+        /* Tối ưu CỰC ĐẠI cho TKB Toàn trường */
         #table-tts, #table-ttc {
             width: max-content; 
             min-width: auto;
@@ -306,17 +306,52 @@
                 let checks = dbPeriods.map(async (p) => {
                     let docS = p.id === 'default' ? "tab-tkbsang" : "tab-tkbsang_" + p.id;
                     let docC = p.id === 'default' ? "tab-tkbchieu" : "tab-tkbchieu_" + p.id;
-                    let [snapS, snapC] = await Promise.all([getDoc(doc(db, colName, docS)), getDoc(doc(db, colName, docC))]);
                     
-                    let hasData = (snapS.exists() && JSON.parse(snapS.data().excelData).length > 1) || 
-                                  (snapC.exists() && JSON.parse(snapC.data().excelData).length > 1);
-                    return { id: p.id, hasData: hasData };
+                    let snapS, snapC;
+                    try {
+                        [snapS, snapC] = await Promise.all([getDoc(doc(db, colName, docS)), getDoc(doc(db, colName, docC))]);
+                    } catch(e) {
+                        return { id: p.id, hasData: false };
+                    }
+                    
+                    // Hàm kiểm tra sâu: Quét nội dung các ô (bỏ qua dòng tiêu đề) để đảm bảo có dữ liệu thực
+                    let checkValidTkb = (snap) => {
+                        if (!snap || !snap.exists()) return false;
+                        try {
+                            let data = JSON.parse(snap.data().excelData);
+                            if (!Array.isArray(data) || data.length < 2) return false;
+                            
+                            // Bắt đầu duyệt từ r = 1 (bỏ qua dòng tiêu đề chứa tên lớp)
+                            for (let r = 1; r < data.length; r++) {
+                                if (Array.isArray(data[r])) {
+                                    // Bắt đầu từ c = 1 (bỏ qua cột 0 chứa số tiết/thứ)
+                                    for (let c = 1; c < data[r].length; c++) {
+                                        let cell = String(data[r][c] || "").trim();
+                                        if (cell !== "" && cell !== "-") {
+                                            return true; // Có ít nhất 1 ô có dữ liệu môn học
+                                        }
+                                    }
+                                }
+                            }
+                            return false;
+                        } catch(e) {
+                            return false;
+                        }
+                    };
+
+                    let hasValidData = checkValidTkb(snapS) || checkValidTkb(snapC);
+                    return { id: p.id, hasData: hasValidData };
                 });
                 
                 let results = await Promise.all(checks);
-                let targetPeriodId = dbPeriods[0].id; 
-                for (let i = 0; i < results.length; i++) {
-                    if (results[i].hasData) { targetPeriodId = results[i].id; break; }
+                let targetPeriodId = dbPeriods[0].id; // Mặc định về đợt 1
+                
+                // Duyệt ngược từ cuối danh sách để tìm đợt mới nhất có dữ liệu thực sự
+                for (let i = results.length - 1; i >= 0; i--) {
+                    if (results[i].hasData) { 
+                        targetPeriodId = results[i].id; 
+                        break; 
+                    }
                 }
 
                 const selector = document.getElementById('period-selector');
