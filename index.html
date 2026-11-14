@@ -190,6 +190,30 @@
         .tkb-box h4 { margin-top: 0; margin-bottom: 10px; color: var(--dark); font-size: 18px; border-left: 4px solid var(--primary); padding-left: 10px; }
         .tkb-table th { width: 14%; }
         .tkb-table td { font-weight: 600; font-size: 15px; height: 40px; }
+
+        /* Multi-period propagation panel & Backup/Restore UI */
+        .multi-period-panel { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid var(--primary); border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; }
+        .multi-period-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .multi-period-title { font-size: 14px; font-weight: 700; color: var(--dark); display: flex; align-items: center; gap: 6px; }
+        .multi-period-modes { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+        .multi-period-modes label { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--text-main); cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: 0.15s; }
+        .multi-period-modes label:hover { background: var(--primary-light); color: var(--primary-hover); }
+        .multi-period-modes input[type="radio"] { accent-color: var(--primary); width: 16px; height: 16px; cursor: pointer; }
+        .period-target-box { display: none; background: #ffffff; border: 1px dashed #94a3b8; border-radius: 8px; padding: 12px 14px; margin-top: 4px; }
+        .period-target-box.visible { display: block; }
+        .period-checkbox-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+        .period-cb-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: #f8fafc; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s; user-select: none; }
+        .period-cb-chip:hover { border-color: var(--primary); background: var(--primary-light); }
+        .period-cb-chip input { accent-color: var(--primary); width: 15px; height: 15px; cursor: pointer; }
+        .backup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px; margin-bottom: 25px; }
+        .backup-card { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 14px; }
+        .backup-card h4 { margin: 0; font-size: 17px; color: var(--dark); display: flex; align-items: center; gap: 8px; }
+        .restore-preview-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; font-size: 13px; display: none; flex-direction: column; gap: 10px; }
+        .restore-preview-box.visible { display: flex; }
+        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; }
+        .form-field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-main); margin-bottom: 4px; }
+        .form-field input, .form-field select { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13.5px; font-family: inherit; outline: none; }
+        .form-field input:focus, .form-field select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15); }
     </style>
 </head>
 <body>
@@ -263,6 +287,7 @@
                         <div class="menu-item" onclick="switchTab(this, 'tab-tohop')">🔗 Tổ hợp Môn</div>
                         <div class="menu-item" onclick="switchTab(this, 'tab-lop')">🏫 Quản lý Lớp học</div>
                         <div class="menu-item" onclick="switchTab(this, 'tab-giaovien')">👥 Quản lý Giáo viên</div>
+                        <div class="menu-item" id="menu-item-backup" onclick="switchTab(this, 'tab-admin-backup')">💾 Sao lưu & Phục hồi</div>
                     </div>
                 </div>
 
@@ -300,6 +325,7 @@
             <div class="topbar">
                 <h1 id="topbar-title">Hệ thống</h1>
                 <div class="topbar-actions">
+                    <button class="btn btn-outline admin-action" onclick="openBackupTab()">💾 Sao lưu & Phục hồi</button>
                     <button class="btn btn-outline" onclick="showChangePassword()">🔑 Đổi mã cá nhân</button>
                     <button class="btn btn-danger" onclick="logout()">🚪 Đăng xuất</button>
                 </div>
@@ -463,6 +489,20 @@
                                     <div style="font-size: 16px;">Dự kiến phân công: <span id="admin-total-val" style="font-size: 20px; font-weight:700;">0</span> tiết <span id="admin-diff-val" style="margin-left: 10px;"></span></div>
                                 </div>
                             </div>
+
+                            <!-- Chế độ áp dụng phân công cho các đợt sau (Admin) -->
+                            <div class="multi-period-panel admin-action lock-hidden" id="admin-pc-multi-period-panel">
+                                <div class="multi-period-header">
+                                    <div class="multi-period-title">📌 Chế độ áp dụng khi điều chỉnh Phân công <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ áp dụng các lớp điều chỉnh của Giáo viên & Môn đang chọn, giữ nguyên dữ liệu các GV khác)</span>:</div>
+                                </div>
+                                <div class="multi-period-modes">
+                                    <label><input type="radio" name="admin-pc-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('admin-pc')"> Chỉ đợt hiện tại</label>
+                                    <label><input type="radio" name="admin-pc-apply-mode" value="all_after" onchange="renderTargetPeriodsBox('admin-pc')"> Áp dụng cho tất cả các đợt sau đó</label>
+                                    <label><input type="radio" name="admin-pc-apply-mode" value="custom" onchange="renderTargetPeriodsBox('admin-pc')"> Áp dụng cho một số đợt tùy chọn</label>
+                                </div>
+                                <div id="admin-pc-target-periods-box" class="period-target-box"></div>
+                            </div>
+
                             <div style="text-align: right;" class="admin-action lock-hidden">
                                 <button class="btn btn-warning" onclick="saveAdminPhanCong()" style="padding: 12px 25px; font-size:15px;">💾 Cập nhật Phân công</button>
                             </div>
@@ -486,12 +526,29 @@
 
                     <div id="tab-giaovien" class="tab-content">
                         <div class="action-bar" style="justify-content: space-between;">
-                            <button class="btn btn-success admin-action lock-hidden" onclick="addNewRow('table-giaovien')">+ Thêm dòng mới</button>
+                            <div style="display:flex; gap:10px; flex-wrap:wrap;" class="admin-action lock-hidden">
+                                <button class="btn btn-success" onclick="addNewRow('table-giaovien')">+ Thêm dòng mới</button>
+                                <button class="btn btn-primary" onclick="openAddTeacherModal()">➕ Thêm Giáo viên (Chọn Đợt)</button>
+                            </div>
                             <div class="period-picker-container">
                                 <span>Chọn Đợt:</span>
                                 <select class="period-selector" onchange="changePeriod(this.value)"><option value="default">Đang tải...</option></select>
                             </div>
                         </div>
+
+                        <!-- Chế độ áp dụng khi thêm / cập nhật Giáo viên cho các đợt sau -->
+                        <div class="multi-period-panel admin-action lock-hidden" id="gv-multi-period-panel">
+                            <div class="multi-period-header">
+                                <div class="multi-period-title">📌 Chế độ áp dụng khi thêm / sửa Giáo viên <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ áp dụng cho Giáo viên vừa thêm mới hoặc chỉnh sửa ở đợt này)</span>:</div>
+                            </div>
+                            <div class="multi-period-modes">
+                                <label><input type="radio" name="gv-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('gv')"> Chỉ đợt hiện tại</label>
+                                <label><input type="radio" name="gv-apply-mode" value="all_after" onchange="renderTargetPeriodsBox('gv')"> Áp dụng cho tất cả các đợt sau đó</label>
+                                <label><input type="radio" name="gv-apply-mode" value="custom" onchange="renderTargetPeriodsBox('gv')"> Áp dụng cho một số đợt tùy chọn</label>
+                            </div>
+                            <div id="gv-target-periods-box" class="period-target-box"></div>
+                        </div>
+
                         <div class="table-container">
                             <table id="table-giaovien">
                                 <thead><tr><th>Mã GV</th><th>Mã đăng nhập</th><th>Tên giáo viên</th><th>TCM</th><th>Chức vụ</th><th>Tiết chuẩn</th><th>Tiết kiêm nhiệm</th><th>Môn 1</th><th>Môn 2</th><th>Môn 3</th><th style="width:120px;text-align:center;" class="admin-action lock-hidden">Thao tác</th></tr></thead>
@@ -601,7 +658,21 @@
                                 <select class="period-selector" onchange="changePeriod(this.value)"><option value="default">Đang tải...</option></select>
                             </div>
                         </div>
-                        <p style="font-size: 14px; color: var(--text-muted); margin-top:5px; margin-bottom:20px;">Quản lý thông tin và thiết lập môn dạy cứng cho từng thành viên trong Tổ.</p>
+                        <p style="font-size: 14px; color: var(--text-muted); margin-top:5px; margin-bottom:15px;">Quản lý thông tin và thiết lập môn dạy cứng cho từng thành viên trong Tổ.</p>
+
+                        <!-- Chế độ áp dụng khi cập nhật Giáo viên trong Tổ (TTCM) -->
+                        <div class="multi-period-panel ttcm-action lock-hidden" id="ttcm-gv-multi-period-panel">
+                            <div class="multi-period-header">
+                                <div class="multi-period-title">📌 Chế độ áp dụng khi cập nhật thông tin / môn dạy GV trong Tổ <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ áp dụng cho Giáo viên vừa chỉnh sửa)</span>:</div>
+                            </div>
+                            <div class="multi-period-modes">
+                                <label><input type="radio" name="ttcm-gv-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('ttcm-gv')"> Chỉ đợt hiện tại</label>
+                                <label><input type="radio" name="ttcm-gv-apply-mode" value="all_after" onchange="renderTargetPeriodsBox('ttcm-gv')"> Áp dụng cho tất cả các đợt sau đó</label>
+                                <label><input type="radio" name="ttcm-gv-apply-mode" value="custom" onchange="renderTargetPeriodsBox('ttcm-gv')"> Áp dụng cho một số đợt tùy chọn</label>
+                            </div>
+                            <div id="ttcm-gv-target-periods-box" class="period-target-box"></div>
+                        </div>
+
                         <div class="table-container">
                             <table id="table-ttcm-gv">
                                 <thead><tr><th>Mã GV</th><th>Tên giáo viên</th><th>TCM</th><th>Chức vụ</th><th>Tiết chuẩn</th><th>Tiết kiêm nhiệm</th><th>Môn 1</th><th>Môn 2</th><th>Môn 3</th><th style="width:80px;text-align:center;" class="ttcm-action lock-hidden">Thao tác</th></tr></thead>
@@ -637,6 +708,20 @@
                                     <div style="font-size: 16px;">Dự kiến phân công: <span id="ttcm-total-val" style="font-size: 20px; font-weight:700;">0</span> tiết <span id="ttcm-diff-val" style="margin-left: 10px;"></span></div>
                                 </div>
                             </div>
+
+                            <!-- Chế độ áp dụng phân công cho các đợt sau (TTCM) -->
+                            <div class="multi-period-panel ttcm-action lock-hidden" id="ttcm-pc-multi-period-panel">
+                                <div class="multi-period-header">
+                                    <div class="multi-period-title">📌 Chế độ áp dụng khi điều chỉnh Phân công <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ áp dụng các lớp điều chỉnh của Giáo viên & Môn đang chọn, giữ nguyên dữ liệu các GV khác)</span>:</div>
+                                </div>
+                                <div class="multi-period-modes">
+                                    <label><input type="radio" name="ttcm-pc-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('ttcm-pc')"> Chỉ đợt hiện tại</label>
+                                    <label><input type="radio" name="ttcm-pc-apply-mode" value="all_after" onchange="renderTargetPeriodsBox('ttcm-pc')"> Áp dụng cho tất cả các đợt sau đó</label>
+                                    <label><input type="radio" name="ttcm-pc-apply-mode" value="custom" onchange="renderTargetPeriodsBox('ttcm-pc')"> Áp dụng cho một số đợt tùy chọn</label>
+                                </div>
+                                <div id="ttcm-pc-target-periods-box" class="period-target-box"></div>
+                            </div>
+
                             <div style="text-align: right;" class="ttcm-action lock-hidden">
                                 <button class="btn btn-warning" onclick="savePhanCong()" style="padding: 12px 25px; font-size:15px;">💾 Cập nhật Phân công</button>
                             </div>
@@ -697,10 +782,169 @@
                         </div>
                     </div>
 
+                    <!-- TAB SAO LƯU & PHỤC HỒI DỮ LIỆU -->
+                    <div id="tab-admin-backup" class="tab-content">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                            <h3 style="margin:0; font-size:20px;">💾 Sao lưu & Phục hồi Dữ liệu Hệ thống</h3>
+                        </div>
+                        <p style="font-size: 14px; color: var(--text-muted); margin-top:4px; margin-bottom:22px;">
+                            Sao lưu toàn bộ dữ liệu các đợt phân công chuyên môn ra file <b>.json</b> để lưu trữ an toàn trên máy tính, hoặc phục hồi lại dữ liệu bất cứ lúc nào.
+                        </p>
+
+                        <div class="backup-grid">
+                            <!-- Card 1: Backup -->
+                            <div class="backup-card">
+                                <h4>📥 1. Sao lưu Dữ liệu (Backup)</h4>
+                                <p style="font-size:13px; color:var(--text-muted); margin:0; line-height:1.5;">
+                                    Đóng gói toàn bộ dữ liệu (Danh sách Đợt, Môn học, Tổ hợp, Lớp học, Giáo viên, Kiêm nhiệm, Phân công, Thời khóa biểu, Đề xuất) thành file chuẩn JSON.
+                                </p>
+                                <div style="background:#f8fafc; padding:12px 14px; border-radius:8px; border:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
+                                    <div style="font-size:13px; font-weight:700; color:var(--dark);">Phạm vi sao lưu:</div>
+                                    <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; cursor:pointer;">
+                                        <input type="radio" name="backup-scope" value="all" checked style="accent-color:var(--primary);"> Tất cả các đợt phân công hiện có
+                                    </label>
+                                    <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; cursor:pointer;">
+                                        <input type="radio" name="backup-scope" value="current" style="accent-color:var(--primary);"> Chỉ đợt đang chọn hiện tại
+                                    </label>
+                                </div>
+                                <div style="display:flex; flex-direction:column; gap:8px;">
+                                    <label style="font-size:12.5px; font-weight:600; color:var(--text-main);">Ghi chú bản sao lưu (Tùy chọn):</label>
+                                    <input type="text" id="backup-note-input" placeholder="VD: Trước khi điều chỉnh PCCM Học kỳ 2..." style="padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:13.5px; outline:none;">
+                                </div>
+                                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:auto; padding-top:8px;">
+                                    <button class="btn btn-primary" style="flex:1;" onclick="downloadBackupJson()">📥 Tải file Backup (.json)</button>
+                                    <button class="btn btn-success" style="flex:1;" onclick="createLocalBackupSnapshot()">⚡ Lưu nhanh trên Trình duyệt</button>
+                                </div>
+                            </div>
+
+                            <!-- Card 2: Restore -->
+                            <div class="backup-card">
+                                <h4>📤 2. Phục hồi Dữ liệu (Restore)</h4>
+                                <p style="font-size:13px; color:var(--text-muted); margin:0; line-height:1.5;">
+                                    Chọn file sao lưu <b>.json</b> từ máy tính để xem trước thông tin và khôi phục dữ liệu về trạng thái đã lưu.
+                                </p>
+                                <div style="background:#f8fafc; padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
+                                    <label style="display:block; font-size:13px; font-weight:700; color:var(--dark); margin-bottom:8px;">Chọn file Backup (.json):</label>
+                                    <input type="file" id="restore-file-input" accept=".json" onchange="handleRestoreFileSelect(event)" style="width:100%; font-size:13px;">
+                                </div>
+
+                                <div id="restore-preview-box" class="restore-preview-box">
+                                    <div id="restore-meta-info" style="line-height:1.6;"></div>
+                                    <div style="border-top:1px solid var(--border); padding-top:8px;">
+                                        <div style="font-weight:700; color:var(--dark); margin-bottom:6px;">Chế độ phục hồi:</div>
+                                        <label style="display:flex; align-items:center; gap:8px; margin-bottom:6px; cursor:pointer; font-weight:600;">
+                                            <input type="radio" name="restore-mode" value="overwrite" checked onchange="toggleRestorePeriodList()" style="accent-color:var(--primary);"> Khôi phục toàn bộ các đợt trong file sao lưu
+                                        </label>
+                                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+                                            <input type="radio" name="restore-mode" value="selective" onchange="toggleRestorePeriodList()" style="accent-color:var(--primary);"> Chỉ khôi phục một số đợt tùy chọn từ file
+                                        </label>
+                                        <div id="restore-periods-list" class="period-checkbox-grid" style="display:none; margin-top:8px;"></div>
+                                    </div>
+                                </div>
+
+                                <div style="margin-top:auto; padding-top:8px;">
+                                    <button class="btn btn-warning btn-full" id="btn-execute-restore" onclick="executeRestoreFromUploadedFile()" disabled>🔄 Thực hiện Phục hồi Dữ liệu</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h4 style="margin:10px 0 12px 0; font-size:16px; color:var(--dark);">🕒 Các bản sao lưu nhanh trên trình duyệt này</h4>
+                        <div class="table-container" style="max-height:260px;">
+                            <table id="table-local-backups">
+                                <thead>
+                                    <tr>
+                                        <th>Thời gian tạo</th>
+                                        <th>Đơn vị</th>
+                                        <th style="text-align:center;">Số đợt</th>
+                                        <th>Ghi chú</th>
+                                        <th style="width:240px; text-align:center;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
                 </div>
             </div>
             
             <div class="footer">Bản quyền: Dlk Edu Tech - Phát triển bởi tranhongdan@tranphudlk.edu.vn</div>
+        </div>
+    </div>
+
+    <!-- Modal Thêm Giáo viên có tùy chọn áp dụng nhiều đợt -->
+    <div id="add-gv-modal" class="modal-overlay">
+        <div class="modal-box" style="width:560px; max-width:95%; text-align:left;">
+            <h3 style="margin-top:0; margin-bottom:6px; color:var(--dark);">➕ Thêm Giáo viên mới</h3>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:0; margin-bottom:16px;">Nhập thông tin giáo viên và chọn phạm vi các đợt phân công muốn áp dụng.</p>
+            <div class="form-grid-2" style="margin-bottom:16px;">
+                <div class="form-field">
+                    <label>Mã Giáo viên (*)</label>
+                    <input type="text" id="modal-gv-ma" placeholder="VD: GV25">
+                </div>
+                <div class="form-field">
+                    <label>Mã đăng nhập (*)</label>
+                    <input type="text" id="modal-gv-pass" placeholder="VD: 123456">
+                </div>
+                <div class="form-field">
+                    <label>Họ và tên Giáo viên (*)</label>
+                    <input type="text" id="modal-gv-ten" placeholder="VD: Nguyễn Văn An">
+                </div>
+                <div class="form-field">
+                    <label>Tổ Chuyên môn (*)</label>
+                    <input type="text" id="modal-gv-tcm" placeholder="VD: Toán - Tin">
+                </div>
+                <div class="form-field">
+                    <label>Chức vụ</label>
+                    <select id="modal-gv-chucvu">
+                        <option value="GV">Giáo viên (GV)</option>
+                        <option value="TTCM">Tổ trưởng CM (TTCM)</option>
+                        <option value="TPCM">Tổ phó CM (TPCM)</option>
+                        <option value="BGH">Ban Giám Hiệu (BGH)</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>Tiết chuẩn / tuần</label>
+                    <input type="number" step="0.5" id="modal-gv-chuan" value="17">
+                </div>
+                <div class="form-field">
+                    <label>Tiết kiêm nhiệm</label>
+                    <input type="number" step="0.5" id="modal-gv-kn" value="0">
+                </div>
+                <div class="form-field">
+                    <label>Môn dạy 1</label>
+                    <select id="modal-gv-mon1"></select>
+                </div>
+                <div class="form-field">
+                    <label>Môn dạy 2</label>
+                    <select id="modal-gv-mon2"></select>
+                </div>
+                <div class="form-field">
+                    <label>Môn dạy 3</label>
+                    <select id="modal-gv-mon3"></select>
+                </div>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid var(--primary); padding:12px 14px; border-radius:8px; margin-bottom:20px;">
+                <div style="font-size:13.5px; font-weight:700; color:var(--dark); margin-bottom:8px;">📌 Chế độ áp dụng cho các đợt:</div>
+                <div style="display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600;">
+                    <label style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+                        <input type="radio" name="modal-gv-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('modal-gv')" style="accent-color:var(--primary);"> Chỉ áp dụng cho đợt hiện tại
+                    </label>
+                    <label style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+                        <input type="radio" name="modal-gv-apply-mode" value="all_after" onchange="renderTargetPeriodsBox('modal-gv')" style="accent-color:var(--primary);"> Áp dụng cho tất cả các đợt sau đó
+                    </label>
+                    <label style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+                        <input type="radio" name="modal-gv-apply-mode" value="custom" onchange="renderTargetPeriodsBox('modal-gv')" style="accent-color:var(--primary);"> Áp dụng cho một số đợt tùy chọn
+                    </label>
+                </div>
+                <div id="modal-gv-target-periods-box" class="period-target-box" style="margin-top:8px;"></div>
+            </div>
+
+            <div style="display:flex; gap:12px;">
+                <button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('add-gv-modal').style.display='none'">Hủy</button>
+                <button class="btn btn-primary" style="flex:1;" onclick="submitAddTeacherModal()">💾 Lưu Giáo viên</button>
+            </div>
         </div>
     </div>
 
@@ -764,7 +1008,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
-        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+        import { getFirestore, doc as fbDoc, setDoc as fbSetDoc, getDoc as fbGetDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDnV-T3tUt_2eJ5JLIpHO3S-nQfS7oDTVE",
@@ -776,6 +1020,93 @@
         };
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
+
+        const isSandboxMode = new URLSearchParams(window.location.search).get('sandbox') === '1';
+        const SANDBOX_STORAGE_KEY = 'pccm_sandbox_firestore_v1';
+
+        function getSandboxStore() {
+            let raw = localStorage.getItem(SANDBOX_STORAGE_KEY);
+            if (raw) {
+                try { return JSON.parse(raw); } catch (e) {}
+            }
+            const seed = {
+                "pccm_data/pccm_periods": {
+                    data: JSON.stringify([
+                        { id: 'default', name: 'Đợt 1', startWeek: 1, isLocked: false },
+                        { id: 'p_dot2', name: 'Đợt 2', startWeek: 12, isLocked: false },
+                        { id: 'p_dot3', name: 'Đợt 3', startWeek: 24, isLocked: false }
+                    ])
+                },
+                "pccm_data/tab-tohop": {
+                    excelData: JSON.stringify([
+                        ["Mã TH môn", "Các môn trong tổ hợp", "Các môn có chuyên đề"],
+                        ["TH1", "Toán học, Toán, Ngữ văn, Văn, Tiếng Anh, Anh, Vật lý, Lý, Sinh hoạt, SH", "Toán học, Toán"]
+                    ])
+                }
+            };
+            const baseSubjects = [
+                ["Mã môn", "Tên môn", "Số tiết/tuần"],
+                ["Toán", "Toán học", "3"],
+                ["Văn", "Ngữ văn", "3"],
+                ["Anh", "Tiếng Anh", "3"],
+                ["Lý", "Vật lý", "2"],
+                ["SH", "Sinh hoạt", "1"]
+            ];
+            const baseClasses = [
+                ["Lớp", "Mã TH môn", "Mã GVCN"],
+                ["10A1", "TH1", "GV01"],
+                ["10A2", "TH1", "GV02"],
+                ["10A3", "TH1", "GV03"]
+            ];
+            const baseTeachers = [
+                ["Mã GV", "Mã đăng nhập", "Tên giáo viên", "TCM", "Chức vụ", "Tiết chuẩn", "Tiết kiêm nhiệm", "Môn 1", "Môn 2", "Môn 3"],
+                ["GV01", "1111", "Nguyễn Văn An", "Toán - Tin", "TTCM", "17", "3", "Toán", "SH", ""],
+                ["GV02", "2222", "Trần Thị Bình", "Toán - Tin", "GV", "17", "0", "Toán", "SH", ""],
+                ["GV03", "3333", "Lê Hoàng Cường", "Ngữ Văn", "TTCM", "17", "3", "Văn", "SH", ""]
+            ];
+            const baseAssignments = [
+                { maGv: "GV01", maMon: "Toán", lop: "10A1" },
+                { maGv: "GV02", maMon: "Toán", lop: "10A2" },
+                { maGv: "GV03", maMon: "Văn", lop: "10A1" }
+            ];
+            ['default', 'p_dot2', 'p_dot3'].forEach(pid => {
+                const sfx = pid === 'default' ? '' : '_' + pid;
+                seed[`pccm_data/tab-monhoc${sfx}`] = { excelData: JSON.stringify(baseSubjects) };
+                seed[`pccm_data/tab-lop${sfx}`] = { excelData: JSON.stringify(baseClasses) };
+                seed[`pccm_data/tab-giaovien${sfx}`] = { excelData: JSON.stringify(baseTeachers) };
+                seed[`pccm_data/tab-phancong${sfx}`] = { assignmentData: JSON.stringify(baseAssignments) };
+                seed[`pccm_data/tab-kiemnhiem${sfx}`] = { excelData: JSON.stringify([["Mã GV", "Tên giáo viên", "Tổ trưởng", "Tổng"], ["GV01", "Nguyễn Văn An", 3, 3]]) };
+            });
+            localStorage.setItem(SANDBOX_STORAGE_KEY, JSON.stringify(seed));
+            return seed;
+        }
+
+        function doc(dbInstance, colName, docName) {
+            if (isSandboxMode) return { __sandboxKey: `${colName}/${docName}` };
+            return fbDoc(dbInstance, colName, docName);
+        }
+
+        async function getDoc(docRef) {
+            if (isSandboxMode && docRef && docRef.__sandboxKey) {
+                const store = getSandboxStore();
+                const val = store[docRef.__sandboxKey];
+                return {
+                    exists: () => val !== undefined,
+                    data: () => val ? JSON.parse(JSON.stringify(val)) : undefined
+                };
+            }
+            return fbGetDoc(docRef);
+        }
+
+        async function setDoc(docRef, payload) {
+            if (isSandboxMode && docRef && docRef.__sandboxKey) {
+                const store = getSandboxStore();
+                store[docRef.__sandboxKey] = JSON.parse(JSON.stringify(payload));
+                localStorage.setItem(SANDBOX_STORAGE_KEY, JSON.stringify(store));
+                return;
+            }
+            return fbSetDoc(docRef, payload);
+        }
 
         // Core variables
         let currentUnitId = ''; 
@@ -1046,7 +1377,7 @@
                             isAdmin = true;
                         } else throw new Error("Mã Admin Đơn vị không chính xác!");
                     } else {
-                        let adminPw = localStorage.getItem("adminPassword") || "11043006";
+                        let adminPw = localStorage.getItem("adminPassword") || "11111111";
                         if (input === adminPw) {
                             currentUser = { role: 'admin', ten: 'Quản trị viên Hệ thống' };
                             isAdmin = true;
@@ -1307,6 +1638,7 @@
                 });
             });
             checkAndApplyLock();
+            if (window.renderAllTargetPeriodBoxes) window.renderAllTargetPeriodBoxes();
         }
 
         window.checkAndApplyLock = function() {
@@ -1674,7 +2006,7 @@
             if(tab) tab.classList.add("active");
 
             const excelPanel = document.getElementById('excel-panel');
-            if (excelPanel) {
+            if( excelPanel) {
                 const allowExcelTabs = ['tab-giaovien', 'tab-lop', 'tab-monhoc', 'tab-tohop', 'tab-kiemnhiem'];
                 if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'sub_admin') && allowExcelTabs.includes(tabId)) {
                     excelPanel.style.display = 'flex';
@@ -1682,6 +2014,8 @@
                     excelPanel.style.display = 'none';
                 }
             }
+
+            if (window.renderAllTargetPeriodBoxes) window.renderAllTargetPeriodBoxes();
 
             if (currentUser.role === 'admin' || currentUser.role === 'sub_admin') {
                 if(tabId === 'tab-admin-matrix') {
@@ -1700,6 +2034,8 @@
                     initAdminPhanCong();
                 } else if (tabId === 'tab-admin-dexuat') {
                     fetchAndRenderAdminDeXuat();
+                } else if (tabId === 'tab-admin-backup') {
+                    if (window.renderLocalBackupsTable) window.renderLocalBackupsTable();
                 } else if (tabId === 'tab-admin-tkb') {
                     // Do nothing specific, UI handles upload
                 } else {
@@ -2278,22 +2614,39 @@
                 return;
             }
             
+            // Ghi nhận các lớp trước khi điều chỉnh của GV & Môn này ở đợt hiện tại
+            const prevClasses = dbAssignments.filter(a => a.maGv === maGv && a.maMon === maMon).map(a => a.lop);
+            
             dbAssignments = dbAssignments.filter(a => !(a.maGv === maGv && a.maMon === maMon));
             
+            let selectedClasses = [];
             const container = document.getElementById("admin-classes-container");
             if(container) {
                 const checkboxes = container.querySelectorAll("input[type=checkbox]:checked:not(:disabled)");
                 checkboxes.forEach(cb => {
+                    selectedClasses.push(cb.value);
                     dbAssignments = dbAssignments.filter(a => !(a.maMon === maMon && a.lop === cb.value));
                     dbAssignments.push({ maGv: maGv, maMon: maMon, lop: cb.value });
                 });
             }
 
+            // Xác định chính xác những lớp vừa được điều chỉnh (thêm mới hoặc gỡ bỏ) của GV này ở đợt n
+            const addedClasses = selectedClasses.filter(c => !prevClasses.includes(c));
+            const removedClasses = prevClasses.filter(c => !selectedClasses.includes(c));
+
+            const targetPeriodIds = window.getSelectedTargetPeriods ? window.getSelectedTargetPeriods('admin-pc') : [];
+
             const overlay = document.getElementById('loading-overlay');
             if(overlay) overlay.style.display = 'flex';
             try {
                 await setDoc(doc(db, getCollectionName(), getDocName("tab-phancong", currentPeriodId)), { assignmentData: JSON.stringify(dbAssignments) });
-                showToast("Đã lưu Phân công chuyên môn!");
+                if (targetPeriodIds.length > 0 && window.propagateAssignmentToPeriods) {
+                    let teacherRow = dbTeachers.find(t => t && t[0] === maGv) || null;
+                    let appliedNames = await window.propagateAssignmentToPeriods(targetPeriodIds, maGv, maMon, selectedClasses, teacherRow, addedClasses, removedClasses);
+                    showToast(`Đã lưu điều chỉnh của GV ${maGv} (${maMon}) & áp dụng sang: ${appliedNames.join(', ')}!`);
+                } else {
+                    showToast("Đã lưu Phân công chuyên môn!");
+                }
                 window.adminMonChanged(); 
             } catch(e) { 
                 showToast("Lỗi: " + e.message, "error"); 
@@ -2529,7 +2882,18 @@
                     } else {
                         renderAdminTable(currentTabId, cleanData);
                     }
-                    showToast("Đã cập nhật dữ liệu từ Excel!");
+                    if (currentTabId === 'tab-giaovien' && window.getSelectedTargetPeriods && window.propagateTeachersToPeriods) {
+                        const targetPeriodIds = window.getSelectedTargetPeriods('gv');
+                        if (targetPeriodIds.length > 0) {
+                            const teacherRows = cleanData.slice(1).filter(r => r && r[0]);
+                            const appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, teacherRows, true);
+                            showToast(`Đã cập nhật từ Excel & áp dụng sang: ${appliedNames.join(', ')}!`);
+                        } else {
+                            showToast("Đã cập nhật dữ liệu từ Excel!");
+                        }
+                    } else {
+                        showToast("Đã cập nhật dữ liệu từ Excel!");
+                    }
                 } catch (e) { 
                     showToast("Lỗi Firebase: " + e.message, "error"); 
                 }
@@ -2815,6 +3179,7 @@
             const isEditing = btn.innerText === "Lưu"; 
             
             if(isEditing) {
+                let editedRowValues = [];
                 tds.forEach((td, index) => {
                     let input = td.querySelector('.edit-input, .edit-select');
                     if (input) {
@@ -2833,6 +3198,8 @@
                             td.innerText = newVal;
                         }
                     }
+                    let cellVal = td.dataset.val !== undefined ? td.dataset.val : td.innerText.trim();
+                    editedRowValues.push(cellVal);
                     td.classList.remove('editing');
                 });
                 btn.innerText = "Sửa";
@@ -2840,10 +3207,10 @@
 
                 if (!skipAutoSave) {
                     if (tableId === 'table-ttcm-gv') {
-                        await saveTtcmGvTab();
+                        await saveTtcmGvTab(tr);
                     } else if (tableId) {
                         let tabId = tableId.replace('table-', 'tab-');
-                        await saveCurrentTab(tabId);
+                        await saveCurrentTab(tabId, [editedRowValues]);
                     }
                 }
             } else {
@@ -2862,15 +3229,15 @@
                 if (tableId === 'table-admin-sub') {
                     await saveSubAdmins();
                 } else if (tableId === 'table-ttcm-gv') {
-                    await saveTtcmGvTab();
+                    await saveTtcmGvTab(null);
                 } else if (tableId) {
                     let tabId = tableId.replace('table-', 'tab-');
-                    await saveCurrentTab(tabId);
+                    await saveCurrentTab(tabId, []);
                 }
             });
         };
 
-        window.saveCurrentTab = async function(tabId) {
+        window.saveCurrentTab = async function(tabId, changedRowsOnly = null) {
             const tableId = "table-" + tabId.split('-')[1];
             const tbl = document.getElementById(tableId);
             if(!tbl) return;
@@ -2903,7 +3270,21 @@
             try {
                 await setDoc(doc(db, getCollectionName(), getDocName(tabId, currentPeriodId)), { excelData: JSON.stringify(dataToSave) });
                 syncMemoryState(tabId, dataToSave);
-                showToast("Đã lưu dữ liệu bảng thành công!");
+                if (tabId === 'tab-giaovien' && window.getSelectedTargetPeriods && window.propagateTeachersToPeriods) {
+                    const targetPeriodIds = window.getSelectedTargetPeriods('gv');
+                    // Chỉ áp dụng những dòng giáo viên vừa thêm/thay đổi ở đợt hiện tại
+                    const rowsToPropagate = Array.isArray(changedRowsOnly)
+                        ? changedRowsOnly.filter(r => r && r[0])
+                        : [];
+                    if (targetPeriodIds.length > 0 && rowsToPropagate.length > 0) {
+                        const appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, rowsToPropagate, true);
+                        showToast(`Đã lưu Giáo viên (${rowsToPropagate.map(r => r[0]).join(', ')}) & áp dụng sang: ${appliedNames.join(', ')}!`);
+                    } else {
+                        showToast("Đã lưu dữ liệu bảng thành công!");
+                    }
+                } else {
+                    showToast("Đã lưu dữ liệu bảng thành công!");
+                }
             } catch (e) { 
                 showToast("Lỗi: " + e.message, "error"); 
             }
@@ -3228,7 +3609,7 @@
             }
         }
 
-        window.saveTtcmGvTab = async function() {
+        window.saveTtcmGvTab = async function(editedTr = null) {
             const tbl = document.getElementById("table-ttcm-gv");
             if(!tbl) return;
             tbl.querySelectorAll(".btn-success").forEach(b => { 
@@ -3254,15 +3635,25 @@
                 const docSnap = await getDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", currentPeriodId)));
                 if (docSnap.exists()) {
                     let latestDb = JSON.parse(docSnap.data().excelData);
+                    let updatedTeacherRows = [];
                     rows.forEach(tr => {
                         const idx = parseInt(tr.dataset.index);
                         for(let j=0; j < mappedIndices.length; j++) {
                             if(latestDb[idx]) latestDb[idx][mappedIndices[j]] = dbTeachers[idx][mappedIndices[j]];
                         }
+                        if(editedTr && tr === editedTr && latestDb[idx]) {
+                            updatedTeacherRows.push(latestDb[idx]);
+                        }
                     });
                     await setDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", currentPeriodId)), { excelData: JSON.stringify(latestDb) });
                     dbTeachers = latestDb;
-                    showToast("Đã lưu thông tin Giáo viên!");
+                    const targetPeriodIds = window.getSelectedTargetPeriods ? window.getSelectedTargetPeriods('ttcm-gv') : [];
+                    if (targetPeriodIds.length > 0 && updatedTeacherRows.length > 0 && window.propagateTeachersToPeriods) {
+                        const appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, updatedTeacherRows, true);
+                        showToast(`Đã lưu thông tin Giáo viên (${updatedTeacherRows.map(r => r[0]).join(', ')}) & áp dụng sang: ${appliedNames.join(', ')}!`);
+                    } else {
+                        showToast("Đã lưu thông tin Giáo viên!");
+                    }
                 }
             } catch(e) { 
                 showToast("Lỗi: " + e.message, "error"); 
@@ -3448,22 +3839,39 @@
                 return;
             }
             
+            // Ghi nhận các lớp trước khi điều chỉnh của GV & Môn này ở đợt hiện tại
+            const prevClasses = dbAssignments.filter(a => a.maGv === maGv && a.maMon === maMon).map(a => a.lop);
+            
             dbAssignments = dbAssignments.filter(a => !(a.maGv === maGv && a.maMon === maMon));
             
+            let selectedClasses = [];
             const container = document.getElementById("ttcm-classes-container");
             if(container) {
                 const checkboxes = container.querySelectorAll("input[type=checkbox]:checked:not(:disabled)");
                 checkboxes.forEach(cb => {
+                    selectedClasses.push(cb.value);
                     dbAssignments = dbAssignments.filter(a => !(a.maMon === maMon && a.lop === cb.value));
                     dbAssignments.push({ maGv: maGv, maMon: maMon, lop: cb.value });
                 });
             }
 
+            // Xác định chính xác những lớp vừa được điều chỉnh (thêm mới hoặc gỡ bỏ) của GV này ở đợt n
+            const addedClasses = selectedClasses.filter(c => !prevClasses.includes(c));
+            const removedClasses = prevClasses.filter(c => !selectedClasses.includes(c));
+
+            const targetPeriodIds = window.getSelectedTargetPeriods ? window.getSelectedTargetPeriods('ttcm-pc') : [];
+
             const overlay = document.getElementById('loading-overlay');
             if(overlay) overlay.style.display = 'flex';
             try {
                 await setDoc(doc(db, getCollectionName(), getDocName("tab-phancong", currentPeriodId)), { assignmentData: JSON.stringify(dbAssignments) });
-                showToast("Đã lưu Phân công chuyên môn!");
+                if (targetPeriodIds.length > 0 && window.propagateAssignmentToPeriods) {
+                    let teacherRow = dbTeachers.find(t => t && t[0] === maGv) || null;
+                    let appliedNames = await window.propagateAssignmentToPeriods(targetPeriodIds, maGv, maMon, selectedClasses, teacherRow, addedClasses, removedClasses);
+                    showToast(`Đã lưu điều chỉnh của GV ${maGv} (${maMon}) & áp dụng sang: ${appliedNames.join(', ')}!`);
+                } else {
+                    showToast("Đã lưu Phân công chuyên môn!");
+                }
                 window.ttcmMonChanged(); 
             } catch(e) { 
                 showToast("Lỗi: " + e.message, "error"); 
@@ -3977,6 +4385,741 @@
             if (currentFilterPopup && !currentFilterPopup.contains(e.target) && !e.target.closest('th[data-has-filter="true"]')) {
                 closeFilterPopup();
             }
+        };
+
+        // =========================================================================
+        // 1 & 2. CHẾ ĐỘ ÁP DỤNG ĐA ĐỢT (THÊM GIÁO VIÊN & ĐIỀU CHỈNH PHÂN CÔNG)
+        // =========================================================================
+        window.getSubsequentPeriodsList = function() {
+            const sorted = [...dbPeriods].sort((a, b) => Number(a.startWeek) - Number(b.startWeek));
+            const cur = sorted.find(p => p.id === currentPeriodId);
+            if (!cur) return [];
+            return sorted.filter(p => p.id !== currentPeriodId && Number(p.startWeek) > Number(cur.startWeek));
+        };
+
+        window.getOtherPeriodsList = function() {
+            const sorted = [...dbPeriods].sort((a, b) => Number(a.startWeek) - Number(b.startWeek));
+            return sorted.filter(p => p.id !== currentPeriodId);
+        };
+
+        window.renderTargetPeriodsBox = function(prefix) {
+            const radio = document.querySelector(`input[name="${prefix}-apply-mode"]:checked`);
+            const mode = radio ? radio.value : 'current';
+            const box = document.getElementById(`${prefix}-target-periods-box`);
+            if (!box) return;
+
+            if (mode === 'current') {
+                box.classList.remove('visible');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.add('visible');
+
+            const subsequentIds = new Set(window.getSubsequentPeriodsList().map(p => p.id));
+            const candidates = mode === 'all_after' ? window.getSubsequentPeriodsList() : window.getOtherPeriodsList();
+
+            if (candidates.length === 0) {
+                box.innerHTML = `<span style="color:var(--text-muted); font-size:13px; font-style:italic;">Không có đợt phân công nào ${mode === 'all_after' ? 'sau đợt hiện tại' : 'khác'} để áp dụng.</span>`;
+                return;
+            }
+
+            const headerHtml = mode === 'custom'
+                ? `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                       <span style="font-size:12.5px; font-weight:700; color:var(--dark);">Tích chọn các đợt muốn áp dụng:</span>
+                       <div style="display:flex; gap:6px;">
+                           <button type="button" class="btn-small btn-info" onclick="toggleAllTargetPeriods('${prefix}', true)">Chọn hết</button>
+                           <button type="button" class="btn-small btn-del" onclick="toggleAllTargetPeriods('${prefix}', false)">Bỏ chọn</button>
+                       </div>
+                   </div>`
+                : `<div style="font-size:12.5px; font-weight:700; color:var(--primary); margin-bottom:8px;">Sẽ tự động áp dụng cho tất cả (${candidates.length}) đợt sau đợt hiện tại:</div>`;
+
+            const chipsHtml = candidates.map(p => {
+                const isSubsequent = subsequentIds.has(p.id);
+                const checked = (mode === 'all_after' || isSubsequent) ? 'checked' : '';
+                const disabled = (mode === 'all_after') ? 'disabled' : '';
+                const lockBadge = p.isLocked ? ' 🔒' : '';
+                const afterTag = isSubsequent
+                    ? `<span style="font-size:11px; color:var(--primary); background:var(--primary-light); padding:1px 6px; border-radius:4px;">Đợt sau</span>`
+                    : `<span style="font-size:11px; color:var(--text-muted); background:#f1f5f9; padding:1px 6px; border-radius:4px;">Đợt trước</span>`;
+                return `
+                    <label class="period-cb-chip">
+                        <input type="checkbox" class="target-period-cb" data-prefix="${prefix}" value="${p.id}" ${checked} ${disabled}>
+                        <span>${p.name} (Tuần ${p.startWeek})${lockBadge}</span>
+                        ${afterTag}
+                    </label>
+                `;
+            }).join('');
+
+            box.innerHTML = `${headerHtml}<div id="${prefix}-target-periods-list" class="period-checkbox-grid">${chipsHtml}</div>`;
+        };
+
+        window.renderAllTargetPeriodBoxes = function() {
+            ['admin-pc', 'gv', 'ttcm-gv', 'ttcm-pc', 'modal-gv'].forEach(prefix => {
+                window.renderTargetPeriodsBox(prefix);
+            });
+        };
+
+        window.toggleAllTargetPeriods = function(prefix, checked) {
+            const radioCustom = document.querySelector(`input[name="${prefix}-apply-mode"][value="custom"]`);
+            if (radioCustom && !radioCustom.checked) {
+                radioCustom.checked = true;
+                window.renderTargetPeriodsBox(prefix);
+            }
+            const box = document.getElementById(`${prefix}-target-periods-box`);
+            if (!box) return;
+            box.querySelectorAll('input.target-period-cb:not(:disabled)').forEach(cb => {
+                cb.checked = checked;
+            });
+        };
+
+        window.getSelectedTargetPeriods = function(prefix) {
+            const radio = document.querySelector(`input[name="${prefix}-apply-mode"]:checked`);
+            const mode = radio ? radio.value : 'current';
+            if (mode === 'current') return [];
+            if (mode === 'all_after') {
+                return window.getSubsequentPeriodsList().map(p => p.id);
+            }
+            const box = document.getElementById(`${prefix}-target-periods-box`);
+            if (!box) return [];
+            const ids = [];
+            box.querySelectorAll('input.target-period-cb:checked').forEach(cb => {
+                if (cb.value && cb.value !== currentPeriodId) ids.push(cb.value);
+            });
+            return ids;
+        };
+
+        window.propagateTeachersToPeriods = async function(targetPeriodIds, teacherRows, overwriteExisting = true) {
+            const defaultHeader = ["Mã GV", "Mã đăng nhập", "Tên giáo viên", "TCM", "Chức vụ", "Tiết chuẩn", "Tiết kiêm nhiệm", "Môn 1", "Môn 2", "Môn 3"];
+            const appliedNames = [];
+            for (const pid of targetPeriodIds) {
+                if (!pid || pid === currentPeriodId) continue;
+                const pObj = dbPeriods.find(x => x.id === pid);
+                const snap = await getDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", pid)));
+                let targetTable = snap.exists() ? migrateTeachersDb(JSON.parse(snap.data().excelData)) : [defaultHeader];
+                if (!targetTable || targetTable.length === 0) targetTable = [defaultHeader];
+
+                teacherRows.forEach(row => {
+                    if (!row || !row[0]) return;
+                    const maGv = String(row[0]).trim();
+                    if (!maGv) return;
+                    let existingIdx = -1;
+                    for (let i = 1; i < targetTable.length; i++) {
+                        if (targetTable[i] && String(targetTable[i][0]).trim().toLowerCase() === maGv.toLowerCase()) {
+                            existingIdx = i;
+                            break;
+                        }
+                    }
+                    if (existingIdx === -1) {
+                        targetTable.push([...row]);
+                    } else if (overwriteExisting) {
+                        // Giữ nguyên số Tiết kiêm nhiệm (cột 6) riêng của đợt đích nếu đợt đích đã có dữ liệu kiêm nhiệm
+                        const prevKn = targetTable[existingIdx][6];
+                        const mergedRow = [...row];
+                        if (prevKn !== undefined && prevKn !== null && String(prevKn).trim() !== "") {
+                            mergedRow[6] = prevKn;
+                        }
+                        targetTable[existingIdx] = mergedRow;
+                    }
+                });
+
+                await setDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", pid)), {
+                    excelData: JSON.stringify(targetTable)
+                });
+                if (pObj) appliedNames.push(pObj.name);
+            }
+            return appliedNames;
+        };
+
+        window.propagateAssignmentToPeriods = async function(targetPeriodIds, maGv, maMon, selectedClasses, teacherRow = null, addedClasses = null, removedClasses = null) {
+            const defaultHeader = ["Mã GV", "Mã đăng nhập", "Tên giáo viên", "TCM", "Chức vụ", "Tiết chuẩn", "Tiết kiêm nhiệm", "Môn 1", "Môn 2", "Môn 3"];
+            const appliedNames = [];
+            const hasDelta = (Array.isArray(addedClasses) && addedClasses.length > 0) || (Array.isArray(removedClasses) && removedClasses.length > 0);
+
+            for (const pid of targetPeriodIds) {
+                if (!pid || pid === currentPeriodId) continue;
+                const pObj = dbPeriods.find(x => x.id === pid);
+
+                // Đảm bảo giáo viên được điều chỉnh có mặt trong danh sách GV của đợt đích
+                if (teacherRow && teacherRow[0]) {
+                    const snapGv = await getDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", pid)));
+                    let targetGv = snapGv.exists() ? migrateTeachersDb(JSON.parse(snapGv.data().excelData)) : [defaultHeader];
+                    if (!targetGv || targetGv.length === 0) targetGv = [defaultHeader];
+                    const exists = targetGv.slice(1).some(r => r && String(r[0]).trim().toLowerCase() === String(maGv).trim().toLowerCase());
+                    if (!exists) {
+                        targetGv.push([...teacherRow]);
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", pid)), {
+                            excelData: JSON.stringify(targetGv)
+                        });
+                    }
+                }
+
+                // Chỉ áp dụng những điều chỉnh của giáo viên (maGv) và môn (maMon) có thay đổi trong đợt n;
+                // GIỮ NGUYÊN phân công của tất cả các giáo viên khác ở đợt đích.
+                const snapPc = await getDoc(doc(db, getCollectionName(), getDocName("tab-phancong", pid)));
+                let targetPc = snapPc.exists() ? JSON.parse(snapPc.data().assignmentData || "[]") : [];
+
+                if (hasDelta) {
+                    // 1. Gỡ các lớp mà GV này vừa bị bỏ chọn ở đợt n
+                    if (Array.isArray(removedClasses) && removedClasses.length > 0) {
+                        const remSet = new Set(removedClasses);
+                        targetPc = targetPc.filter(a => !(a.maGv === maGv && a.maMon === maMon && remSet.has(a.lop)));
+                    }
+                    // 2. Gán thêm các lớp mà GV này vừa được tích chọn thêm ở đợt n
+                    if (Array.isArray(addedClasses) && addedClasses.length > 0) {
+                        addedClasses.forEach(lop => {
+                            targetPc = targetPc.filter(a => !(a.maMon === maMon && a.lop === lop));
+                            targetPc.push({ maGv: maGv, maMon: maMon, lop: lop });
+                        });
+                    }
+                } else {
+                    // Trường hợp người dùng bấm "Cập nhật Phân công" để áp dụng nguyên danh sách lớp hiện tại của riêng (maGv, maMon) sang đợt sau
+                    targetPc = targetPc.filter(a => !(a.maGv === maGv && a.maMon === maMon));
+                    selectedClasses.forEach(lop => {
+                        targetPc = targetPc.filter(a => !(a.maMon === maMon && a.lop === lop));
+                        targetPc.push({ maGv: maGv, maMon: maMon, lop: lop });
+                    });
+                }
+
+                await setDoc(doc(db, getCollectionName(), getDocName("tab-phancong", pid)), {
+                    assignmentData: JSON.stringify(targetPc)
+                });
+                if (pObj) appliedNames.push(pObj.name);
+            }
+            return appliedNames;
+        };
+
+        window.syncAllTeachersToSelectedPeriods = async function() {
+            const targetPeriodIds = window.getSelectedTargetPeriods('gv');
+            if (targetPeriodIds.length === 0) {
+                showToast("Vui lòng chọn chế độ 'Tất cả các đợt sau đó' hoặc 'Một số đợt tùy chọn' để đồng bộ!", "warning");
+                return;
+            }
+            const teacherRows = dbTeachers.slice(1).filter(r => r && r[0]);
+            if (teacherRows.length === 0) {
+                showToast("Đợt hiện tại chưa có giáo viên nào để đồng bộ!", "warning");
+                return;
+            }
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.style.display = 'flex';
+            try {
+                const appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, teacherRows, true);
+                showToast(`Đã đồng bộ ${teacherRows.length} giáo viên sang: ${appliedNames.join(', ')}!`);
+            } catch (e) {
+                showToast("Lỗi đồng bộ: " + e.message, "error");
+            }
+            if (overlay) overlay.style.display = 'none';
+        };
+
+        window.syncAllAssignmentsToSelectedPeriods = async function(isAdmin = true) {
+            const prefix = isAdmin ? 'admin-pc' : 'ttcm-pc';
+            const targetPeriodIds = window.getSelectedTargetPeriods(prefix);
+            if (targetPeriodIds.length === 0) {
+                showToast("Vui lòng chọn chế độ 'Tất cả các đợt sau đó' hoặc 'Một số đợt tùy chọn' để đồng bộ!", "warning");
+                return;
+            }
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.style.display = 'flex';
+            try {
+                const appliedNames = [];
+                for (const pid of targetPeriodIds) {
+                    if (!pid || pid === currentPeriodId) continue;
+                    const pObj = dbPeriods.find(x => x.id === pid);
+                    if (isAdmin) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-phancong", pid)), {
+                            assignmentData: JSON.stringify(dbAssignments)
+                        });
+                    } else {
+                        const deptTeacherIds = new Set(
+                            dbTeachers.slice(1).filter(t => t && t[3] === currentUser.tcm).map(t => t[0])
+                        );
+                        const snapPc = await getDoc(doc(db, getCollectionName(), getDocName("tab-phancong", pid)));
+                        let targetPc = snapPc.exists() ? JSON.parse(snapPc.data().assignmentData || "[]") : [];
+                        const deptAssignments = dbAssignments.filter(a => deptTeacherIds.has(a.maGv));
+                        const occupiedClassSub = new Set(deptAssignments.map(a => `${a.maMon}__${a.lop}`));
+                        targetPc = targetPc.filter(a => !deptTeacherIds.has(a.maGv) && !occupiedClassSub.has(`${a.maMon}__${a.lop}`));
+                        targetPc.push(...deptAssignments);
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-phancong", pid)), {
+                            assignmentData: JSON.stringify(targetPc)
+                        });
+                    }
+                    if (pObj) appliedNames.push(pObj.name);
+                }
+                showToast(`Đã đồng bộ toàn bộ Phân công sang: ${appliedNames.join(', ')}!`);
+            } catch (e) {
+                showToast("Lỗi đồng bộ phân công: " + e.message, "error");
+            }
+            if (overlay) overlay.style.display = 'none';
+        };
+
+        // --- MODAL THÊM GIÁO VIÊN NHANH (KÈM CHẾ ĐỘ ĐA ĐỢT) ---
+        window.openAddTeacherModal = function() {
+            const modal = document.getElementById('add-gv-modal');
+            if (!modal) return;
+
+            ['modal-gv-ma', 'modal-gv-pass', 'modal-gv-ten', 'modal-gv-tcm'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            const chucVuEl = document.getElementById('modal-gv-chucvu');
+            if (chucVuEl) chucVuEl.value = 'GV';
+            const chuanEl = document.getElementById('modal-gv-chuan');
+            if (chuanEl) chuanEl.value = '17';
+            const knEl = document.getElementById('modal-gv-kn');
+            if (knEl) knEl.value = '0';
+
+            const subOptions = getSubjectOptionsHtml('');
+            ['modal-gv-mon1', 'modal-gv-mon2', 'modal-gv-mon3'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (sel) sel.innerHTML = subOptions;
+            });
+
+            const mainModeRadio = document.querySelector('input[name="gv-apply-mode"]:checked');
+            const targetModeVal = mainModeRadio ? mainModeRadio.value : 'all_after';
+            const modalRadio = document.querySelector(`input[name="modal-gv-apply-mode"][value="${targetModeVal}"]`);
+            if (modalRadio) modalRadio.checked = true;
+            window.renderTargetPeriodsBox('modal-gv');
+
+            modal.style.display = 'flex';
+        };
+
+        window.submitAddTeacherModal = async function() {
+            const maGv = (document.getElementById('modal-gv-ma')?.value || '').trim();
+            const pwd = (document.getElementById('modal-gv-pass')?.value || '').trim() || '1234';
+            const tenGv = (document.getElementById('modal-gv-ten')?.value || '').trim();
+            const tcm = (document.getElementById('modal-gv-tcm')?.value || '').trim();
+            const chucVu = (document.getElementById('modal-gv-chucvu')?.value || 'GV').trim();
+            const chuan = (document.getElementById('modal-gv-chuan')?.value || '17').trim();
+            const kn = (document.getElementById('modal-gv-kn')?.value || '0').trim();
+            const mon1 = (document.getElementById('modal-gv-mon1')?.value || '').trim();
+            const mon2 = (document.getElementById('modal-gv-mon2')?.value || '').trim();
+            const mon3 = (document.getElementById('modal-gv-mon3')?.value || '').trim();
+
+            if (!maGv || !tenGv || !tcm) {
+                showToast("Vui lòng nhập đầy đủ Mã GV, Họ tên và Tổ chuyên môn!", "warning");
+                return;
+            }
+
+            const defaultHeader = ["Mã GV", "Mã đăng nhập", "Tên giáo viên", "TCM", "Chức vụ", "Tiết chuẩn", "Tiết kiêm nhiệm", "Môn 1", "Môn 2", "Môn 3"];
+            if (!dbTeachers || dbTeachers.length === 0) {
+                dbTeachers = [defaultHeader];
+            }
+
+            const newTeacherRow = [maGv, pwd, tenGv, tcm, chucVu, chuan, kn, mon1, mon2, mon3];
+            let existingIdx = -1;
+            for (let i = 1; i < dbTeachers.length; i++) {
+                if (dbTeachers[i] && String(dbTeachers[i][0]).trim().toLowerCase() === maGv.toLowerCase()) {
+                    existingIdx = i;
+                    break;
+                }
+            }
+            if (existingIdx === -1) {
+                dbTeachers.push(newTeacherRow);
+            } else {
+                dbTeachers[existingIdx] = newTeacherRow;
+            }
+
+            const targetPeriodIds = window.getSelectedTargetPeriods('modal-gv');
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.style.display = 'flex';
+            try {
+                await setDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", currentPeriodId)), {
+                    excelData: JSON.stringify(dbTeachers)
+                });
+                let appliedNames = [];
+                if (targetPeriodIds.length > 0) {
+                    appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, [newTeacherRow], true);
+                }
+                renderAdminTable('tab-giaovien', dbTeachers);
+                const modal = document.getElementById('add-gv-modal');
+                if (modal) modal.style.display = 'none';
+
+                if (appliedNames.length > 0) {
+                    showToast(`Đã lưu Giáo viên ${tenGv} (${maGv}) & áp dụng cho: ${appliedNames.join(', ')}!`);
+                } else {
+                    showToast(`Đã lưu Giáo viên ${tenGv} (${maGv}) vào đợt hiện tại!`);
+                }
+            } catch (e) {
+                showToast("Lỗi khi lưu giáo viên: " + e.message, "error");
+            }
+            if (overlay) overlay.style.display = 'none';
+        };
+
+        // =========================================================================
+        // 3. CHỨC NĂNG SAO LƯU & PHỤC HỒI DỮ LIỆU (BACKUP & RESTORE)
+        // =========================================================================
+        const LOCAL_BACKUP_STORAGE_KEY = 'pccm_local_backups_v1';
+        let pendingRestorePayload = null;
+
+        window.openBackupTab = function() {
+            const menuEl = document.getElementById('menu-item-backup');
+            window.switchTab(menuEl, 'tab-admin-backup');
+        };
+
+        window.buildBackupPayload = async function(note = '') {
+            const scopeRadio = document.querySelector('input[name="backup-scope"]:checked');
+            const scope = scopeRadio ? scopeRadio.value : 'all';
+            const periodsData = {};
+            const sortedPeriods = scope === 'current'
+                ? dbPeriods.filter(p => p.id === currentPeriodId)
+                : [...dbPeriods].sort((a, b) => Number(a.startWeek) - Number(b.startWeek));
+
+            for (const p of sortedPeriods) {
+                const pid = p.id;
+                const [snapGv, snapLop, snapMon, snapPc, snapKn, snapTkbS, snapTkbC, snapDx] = await Promise.all([
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", pid))),
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-lop", pid))),
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-monhoc", pid))),
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-phancong", pid))),
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-kiemnhiem", pid))),
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-tkbsang", pid))),
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-tkbchieu", pid))),
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-dexuat", pid)))
+                ]);
+
+                periodsData[pid] = {
+                    teachers: snapGv.exists() ? migrateTeachersDb(JSON.parse(snapGv.data().excelData || "[]")) : [],
+                    classes: snapLop.exists() ? JSON.parse(snapLop.data().excelData || "[]") : [],
+                    subjects: snapMon.exists() ? JSON.parse(snapMon.data().excelData || "[]") : [],
+                    assignments: snapPc.exists() ? JSON.parse(snapPc.data().assignmentData || "[]") : [],
+                    kiemNhiem: snapKn.exists() ? JSON.parse(snapKn.data().excelData || "[]") : [],
+                    tkbSang: snapTkbS.exists() ? JSON.parse(snapTkbS.data().excelData || "[]") : [],
+                    tkbChieu: snapTkbC.exists() ? JSON.parse(snapTkbC.data().excelData || "[]") : [],
+                    proposals: snapDx.exists() ? JSON.parse(snapDx.data().data || "[]") : []
+                };
+            }
+
+            return {
+                version: "1.0",
+                exportedAt: new Date().toISOString(),
+                note: note || `Sao lưu ${currentUnitName}`,
+                unitId: currentUnitId || "",
+                unitName: currentUnitName || "THPT Số 1 Trần Phú",
+                periods: JSON.parse(JSON.stringify(sortedPeriods)),
+                combos: JSON.parse(JSON.stringify(dbCombos || [])),
+                subAdmins: JSON.parse(JSON.stringify(dbSubAdmins || [])),
+                periodsData: periodsData
+            };
+        };
+
+        window.downloadBackupJson = async function() {
+            const noteInput = document.getElementById('backup-note-input');
+            const note = noteInput ? noteInput.value.trim() : '';
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.style.display = 'flex';
+            try {
+                const payload = await window.buildBackupPayload(note);
+                const jsonStr = JSON.stringify(payload, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const dateTag = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+                a.href = url;
+                a.download = `PCCM_Backup_${dateTag}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                showToast("Đã tải xuống file sao lưu (.json) thành công!");
+            } catch (e) {
+                showToast("Lỗi khi tạo file sao lưu: " + e.message, "error");
+            }
+            if (overlay) overlay.style.display = 'none';
+        };
+
+        function getLocalBackupsList() {
+            try {
+                const raw = localStorage.getItem(LOCAL_BACKUP_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveLocalBackupsList(list) {
+            localStorage.setItem(LOCAL_BACKUP_STORAGE_KEY, JSON.stringify(list));
+        }
+
+        window.createLocalBackupSnapshot = async function() {
+            const noteInput = document.getElementById('backup-note-input');
+            const note = noteInput && noteInput.value.trim() ? noteInput.value.trim() : `Bản sao lưu nhanh (${new Date().toLocaleString('vi-VN')})`;
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.style.display = 'flex';
+            try {
+                const payload = await window.buildBackupPayload(note);
+                let list = getLocalBackupsList();
+                list.unshift({
+                    id: 'bk_' + Date.now(),
+                    createdAt: payload.exportedAt,
+                    note: note,
+                    unitName: payload.unitName,
+                    periodCount: payload.periods.length,
+                    payload: payload
+                });
+                if (list.length > 15) list = list.slice(0, 15);
+                saveLocalBackupsList(list);
+                if (noteInput) noteInput.value = '';
+                window.renderLocalBackupsTable();
+                showToast("Đã lưu bản chụp dự phòng trên trình duyệt thành công!");
+            } catch (e) {
+                showToast("Lỗi sao lưu nhanh: " + e.message, "error");
+            }
+            if (overlay) overlay.style.display = 'none';
+        };
+
+        window.renderLocalBackupsTable = function() {
+            const tbl = document.getElementById('table-local-backups');
+            if (!tbl) return;
+            const tbody = tbl.querySelector('tbody');
+            if (!tbody) return;
+
+            const list = getLocalBackupsList();
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted);">Chưa có bản sao lưu nhanh nào trên trình duyệt. Hãy bấm "⚡ Lưu nhanh trên Trình duyệt" để tạo điểm khôi phục.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(item => {
+                const pNames = (item.payload && Array.isArray(item.payload.periods))
+                    ? item.payload.periods.map(p => p.name).join(', ')
+                    : `${item.periodCount || 0} đợt`;
+                let totalTeachers = 0;
+                if (item.payload && item.payload.periodsData) {
+                    const firstPid = item.payload.periods[0]?.id;
+                    const tArr = firstPid && item.payload.periodsData[firstPid]?.teachers;
+                    if (Array.isArray(tArr) && tArr.length > 1) totalTeachers = tArr.length - 1;
+                }
+                const timeStr = new Date(item.createdAt).toLocaleString('vi-VN');
+                return `
+                    <tr>
+                        <td style="font-weight:600; color:var(--dark); white-space:nowrap;">${timeStr}</td>
+                        <td>${item.unitName || currentUnitName}</td>
+                        <td style="text-align:center;"><span class="badge badge-success">${item.periodCount} đợt</span> <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${pNames} • ~${totalTeachers} GV</div></td>
+                        <td style="font-weight:600; color:var(--primary);">${item.note}</td>
+                        <td style="text-align:center; white-space:nowrap;">
+                            <button class="btn-small btn-success" onclick="restoreLocalSnapshot('${item.id}')">🔄 Phục hồi</button>
+                            <button class="btn-small btn-info" onclick="downloadLocalSnapshot('${item.id}')">⬇️ Tải JSON</button>
+                            <button class="btn-small btn-del" onclick="deleteLocalSnapshot('${item.id}')">Xóa</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.downloadLocalSnapshot = function(snapshotId) {
+            const list = getLocalBackupsList();
+            const found = list.find(x => x.id === snapshotId);
+            if (!found || !found.payload) return;
+            const jsonStr = JSON.stringify(found.payload, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = new Date(found.createdAt).toISOString().slice(0, 19).replace(/[:T]/g, '-');
+            a.href = url;
+            a.download = `PCCM_Snapshot_${dateTag}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast("Đã tải file JSON từ bản chụp nhanh!");
+        };
+
+        window.deleteLocalSnapshot = function(snapshotId) {
+            window.showConfirm("Xóa Bản sao lưu", "Bạn có chắc chắn muốn xóa bản sao lưu nhanh này khỏi trình duyệt?", () => {
+                const list = getLocalBackupsList().filter(x => x.id !== snapshotId);
+                saveLocalBackupsList(list);
+                window.renderLocalBackupsTable();
+                showToast("Đã xóa bản sao lưu nhanh!");
+            });
+        };
+
+        window.restoreLocalSnapshot = function(snapshotId) {
+            const list = getLocalBackupsList();
+            const found = list.find(x => x.id === snapshotId);
+            if (!found || !found.payload) {
+                showToast("Không tìm thấy dữ liệu bản sao lưu!", "error");
+                return;
+            }
+            window.showConfirm(
+                "Phục hồi từ Bản chụp nhanh",
+                `Bạn có chắc chắn muốn phục hồi toàn bộ dữ liệu từ bản sao lưu "${found.note}" (${new Date(found.createdAt).toLocaleString('vi-VN')})?`,
+                async () => {
+                    await window.restoreFromPayload(found.payload, null);
+                }
+            );
+        };
+
+        window.handleRestoreFileSelect = function(event) {
+            const file = event.target.files[0];
+            const previewBox = document.getElementById('restore-preview-box');
+            const summaryEl = document.getElementById('restore-meta-info');
+            const listEl = document.getElementById('restore-periods-list');
+            const btnExec = document.getElementById('btn-execute-restore');
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || parsed.version !== "1.0" || !Array.isArray(parsed.periods) || !parsed.periodsData) {
+                        showToast("File JSON không đúng định dạng sao lưu của hệ thống PCCM!", "error");
+                        pendingRestorePayload = null;
+                        if (previewBox) previewBox.classList.remove('visible');
+                        if (btnExec) btnExec.disabled = true;
+                        return;
+                    }
+                    pendingRestorePayload = parsed;
+                    if (previewBox) previewBox.classList.add('visible');
+                    if (btnExec) btnExec.disabled = false;
+
+                    const expDate = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('vi-VN') : 'Không rõ';
+                    const pNames = parsed.periods.map(p => `${p.name} (Tuần ${p.startWeek})`).join(', ');
+                    if (summaryEl) {
+                        summaryEl.innerHTML = `
+                            <div><b>Đơn vị:</b> ${parsed.unitName || 'Mặc định'} &nbsp;|&nbsp; <b>Ngày sao lưu:</b> ${expDate}</div>
+                            <div><b>Ghi chú:</b> ${parsed.note || 'Không có'}</div>
+                            <div><b>Danh sách đợt (${parsed.periods.length} đợt):</b> ${pNames}</div>
+                        `;
+                    }
+                    if (listEl) {
+                        listEl.innerHTML = parsed.periods.map(p => `
+                            <label class="period-cb-chip">
+                                <input type="checkbox" class="restore-period-cb" value="${p.id}" checked>
+                                <span>${p.name} (Tuần ${p.startWeek})</span>
+                            </label>
+                        `).join('');
+                    }
+                    window.toggleRestorePeriodList();
+                    showToast("Đã đọc file sao lưu hợp lệ! Hãy kiểm tra và bấm Thực hiện Phục hồi.");
+                } catch (err) {
+                    showToast("Lỗi đọc file JSON: " + err.message, "error");
+                    pendingRestorePayload = null;
+                    if (previewBox) previewBox.classList.remove('visible');
+                    if (btnExec) btnExec.disabled = true;
+                }
+            };
+            reader.readAsText(file);
+        };
+
+        window.toggleRestorePeriodList = function() {
+            const scopeRadio = document.querySelector('input[name="restore-mode"]:checked');
+            const scope = scopeRadio ? scopeRadio.value : 'overwrite';
+            const listEl = document.getElementById('restore-periods-list');
+            if (!listEl) return;
+            listEl.style.display = scope === 'selective' ? 'flex' : 'none';
+        };
+
+        window.executeRestoreFromUploadedFile = function() {
+            if (!pendingRestorePayload) {
+                showToast("Vui lòng chọn file sao lưu (.json) hợp lệ trước!", "warning");
+                return;
+            }
+            const scopeRadio = document.querySelector('input[name="restore-mode"]:checked');
+            const scope = scopeRadio ? scopeRadio.value : 'overwrite';
+            let selectedPeriodIds = null;
+            if (scope === 'selective') {
+                selectedPeriodIds = [];
+                document.querySelectorAll('#restore-periods-list input.restore-period-cb:checked').forEach(cb => {
+                    selectedPeriodIds.push(cb.value);
+                });
+                if (selectedPeriodIds.length === 0) {
+                    showToast("Vui lòng chọn ít nhất 1 đợt cần phục hồi!", "warning");
+                    return;
+                }
+            }
+            window.showConfirm(
+                "Xác nhận Phục hồi Dữ liệu",
+                "Dữ liệu của các đợt được chọn sẽ được khôi phục từ bản sao lưu. Bạn có chắc chắn muốn tiếp tục?",
+                async () => {
+                    await window.restoreFromPayload(pendingRestorePayload, selectedPeriodIds);
+                }
+            );
+        };
+
+        window.restoreFromPayload = async function(payload, selectedPeriodIds = null) {
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.style.display = 'flex';
+            try {
+                if (!selectedPeriodIds) {
+                    dbPeriods = JSON.parse(JSON.stringify(payload.periods));
+                } else {
+                    payload.periods.forEach(p => {
+                        if (selectedPeriodIds.includes(p.id)) {
+                            const idx = dbPeriods.findIndex(x => x.id === p.id);
+                            if (idx === -1) dbPeriods.push(JSON.parse(JSON.stringify(p)));
+                            else dbPeriods[idx] = JSON.parse(JSON.stringify(p));
+                        }
+                    });
+                    dbPeriods.sort((a, b) => Number(a.startWeek) - Number(b.startWeek));
+                }
+                await setDoc(doc(db, getCollectionName(), "pccm_periods"), { data: JSON.stringify(dbPeriods) });
+
+                if (Array.isArray(payload.combos) && payload.combos.length > 0) {
+                    dbCombos = JSON.parse(JSON.stringify(payload.combos));
+                    await setDoc(doc(db, getCollectionName(), "tab-tohop"), { excelData: JSON.stringify(dbCombos) });
+                }
+
+                const targetPeriods = selectedPeriodIds
+                    ? payload.periods.filter(p => selectedPeriodIds.includes(p.id))
+                    : payload.periods;
+
+                for (const p of targetPeriods) {
+                    const pid = p.id;
+                    const pData = payload.periodsData ? payload.periodsData[pid] : null;
+                    if (!pData) continue;
+
+                    if (Array.isArray(pData.teachers)) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", pid)), {
+                            excelData: JSON.stringify(pData.teachers)
+                        });
+                    }
+                    if (Array.isArray(pData.classes)) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-lop", pid)), {
+                            excelData: JSON.stringify(pData.classes)
+                        });
+                    }
+                    if (Array.isArray(pData.subjects)) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-monhoc", pid)), {
+                            excelData: JSON.stringify(pData.subjects)
+                        });
+                    }
+                    if (Array.isArray(pData.assignments)) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-phancong", pid)), {
+                            assignmentData: JSON.stringify(pData.assignments)
+                        });
+                    }
+                    if (Array.isArray(pData.kiemNhiem)) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-kiemnhiem", pid)), {
+                            excelData: JSON.stringify(pData.kiemNhiem)
+                        });
+                    }
+                    if (Array.isArray(pData.tkbSang)) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-tkbsang", pid)), {
+                            excelData: JSON.stringify(pData.tkbSang)
+                        });
+                    }
+                    if (Array.isArray(pData.tkbChieu)) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-tkbchieu", pid)), {
+                            excelData: JSON.stringify(pData.tkbChieu)
+                        });
+                    }
+                    if (Array.isArray(pData.proposals)) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-dexuat", pid)), {
+                            data: JSON.stringify(pData.proposals)
+                        });
+                    }
+                }
+
+                if (!dbPeriods.some(p => p.id === currentPeriodId) && dbPeriods.length > 0) {
+                    currentPeriodId = dbPeriods[0].id;
+                }
+                await reloadMemoryForCurrentPeriod();
+                updatePeriodDropdown();
+                renderPeriodsTable();
+                showToast(`Đã phục hồi dữ liệu thành công (${targetPeriods.length} đợt)!`);
+            } catch (e) {
+                showToast("Lỗi khi phục hồi dữ liệu: " + e.message, "error");
+            }
+            if (overlay) overlay.style.display = 'none';
         };
 
     </script>
