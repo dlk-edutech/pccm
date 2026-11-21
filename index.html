@@ -471,15 +471,23 @@
                     <div id="tab-vieckhac" class="tab-content">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 5px; gap:12px; flex-wrap:wrap;">
                             <h3 style="margin:0; font-size:20px;">📝 Quản lý Tiết Việc Khác (Theo Tuần • Cộng / Trừ tiết)</h3>
-                            <div class="period-picker-container" style="margin-left:auto;">
-                                <span>Lọc hiển thị:</span>
-                                <select id="vk-period-filter" onchange="renderViecKhacTable()">
-                                    <option value="all">Tất cả các tuần (Cả năm)</option>
+                            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-left:auto;">
+                                <input type="text" id="vk-search-input" placeholder="🔍 Tìm Mã GV, Họ tên, Tuần, Ghi chú..." oninput="renderViecKhacTable()" style="padding:7px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; min-width:230px; outline:none;">
+                                <select id="vk-sort-select" onchange="renderViecKhacTable()" style="padding:7px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:white; outline:none;">
+                                    <option value="order">Sắp xếp: Thứ tự nhập</option>
+                                    <option value="teacher_week">Sắp xếp: Mã GV → Tuần</option>
+                                    <option value="week_asc">Sắp xếp: Tuần tăng dần</option>
                                 </select>
+                                <div class="period-picker-container">
+                                    <span>Lọc hiển thị:</span>
+                                    <select id="vk-period-filter" onchange="renderViecKhacTable()">
+                                        <option value="all">Tất cả các tuần (Cả năm)</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
                         <p style="font-size: 14px; color: var(--text-muted); margin-top:5px; margin-bottom:18px;">
-                            Nhập trực tiếp hoặc import từ file Excel các khoản điều chỉnh tiết theo <b>Tuần (1–35)</b>. Số tiết thực hiện có thể <b>dương (+)</b> như dạy thay, bồi dưỡng HSG hoặc <b>âm (-)</b> như nghỉ phép, giảm trừ. Hệ thống tự động ánh xạ theo <b>Tuần</b> để tổng hợp vào <b>Tổng hợp Toàn trường</b>, <b>Tổng hợp Tổ CM</b> theo từng đợt và <b>Báo cáo Cả năm</b>.
+                            Dữ liệu 5 cột; mỗi giáo viên có thể nhập ở <b>nhiều hàng</b> và cột <b>Tuần</b> nhập linh hoạt (VD: <code>5</code>, <code>Tuần 5</code>, <code>3, 5, 7</code>, <code>10-14</code> — tự tách theo từng tuần). Số tiết có thể <b>dương (+)</b> hoặc <b>âm (-)</b>. Khi <b>import Excel</b>, hệ thống tự động <b>thêm dữ liệu mới, bỏ qua dòng trùng và không xóa dữ liệu cũ</b>; sau khi import có thể sửa trực tiếp trên bảng.
                         </p>
 
                         <div class="vk-stats-grid" id="vk-stats-grid">
@@ -504,7 +512,7 @@
                         <div class="action-bar">
                             <button class="btn btn-primary" onclick="showAddViecKhacModal()">➕ Nhập Việc khác</button>
                             <button class="btn btn-outline" onclick="addViecKhacInlineRow()">+ Thêm dòng trực tiếp</button>
-                            <button class="btn btn-success" onclick="saveViecKhacTab()">💾 Lưu Bảng</button>
+                            <button class="btn btn-success" id="btn-save-vk" onclick="saveViecKhacTab()">💾 Lưu Bảng</button>
                             <button class="btn btn-info" onclick="downloadViecKhacTemplate()">📥 Tải file mẫu Việc khác</button>
                             <button class="btn btn-outline" onclick="exportViecKhacToExcel()" style="margin-left:auto;">📤 Xuất Excel</button>
                         </div>
@@ -517,7 +525,7 @@
                                         <th style="width:50px; text-align:center;">STT</th>
                                         <th style="width:115px;">Mã giáo viên</th>
                                         <th style="width:195px;">Họ tên giáo viên</th>
-                                        <th style="width:120px; text-align:center;">Tuần (1–35)</th>
+                                        <th style="width:130px; text-align:center;">Tuần (linh hoạt)</th>
                                         <th style="width:145px; text-align:center;">Số tiết thực hiện (+/-)</th>
                                         <th style="min-width:220px;">Ghi chú</th>
                                         <th style="width:80px; text-align:center;">Thao tác</th>
@@ -580,19 +588,24 @@
                         </div>
                     </div>
 
-                    <div class="control-panel" id="excel-panel" style="display: none;">
-                        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <label>1. Tải file Excel:</label>
-                                <input type="file" id="excel-upload" accept=".xls,.xlsx" onchange="handleExcelUpload(event)" />
+                    <div class="control-panel" id="excel-panel" style="display: none; flex-direction: column; align-items: stretch; gap: 10px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
+                            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <label>1. Tải file Excel:</label>
+                                    <input type="file" id="excel-upload" accept=".xls,.xlsx" onchange="handleExcelUpload(event)" />
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <label id="excel-sheet-label">2. Chọn Sheet nạp đè:</label>
+                                    <select id="sheet-select" disabled><option value="">-- Chưa tải file --</option></select>
+                                    <button class="btn btn-primary lock-hidden" id="load-sheet-btn" onclick="loadSheetToTab()" disabled>⚡ Thực hiện nạp</button>
+                                </div>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <label>2. Chọn Sheet nạp đè:</label>
-                                <select id="sheet-select" disabled><option value="">-- Chưa tải file --</option></select>
-                                <button class="btn btn-primary lock-hidden" id="load-sheet-btn" onclick="loadSheetToTab()" disabled>⚡ Thực hiện nạp</button>
-                            </div>
+                            <button class="btn btn-outline" onclick="downloadExcelTemplate()">📥 Tải file Mẫu Excel</button>
                         </div>
-                        <button class="btn btn-outline" onclick="downloadExcelTemplate()">📥 Tải file Mẫu Excel</button>
+                        <div id="excel-vk-hint" style="display:none; font-size:12.5px; color:#047857; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:8px 12px;">
+                            ✅ <b>Chế độ import Việc khác (An toàn):</b> Tự động bổ sung dữ liệu mới, bỏ qua dòng trùng, <b>không xóa dữ liệu cũ</b>. Cột Tuần hỗ trợ nhập linh hoạt (VD: <code>5</code>; <code>Tuần 5</code>; <code>3, 5, 7</code>; <code>10-14</code>). Sau khi import có thể chỉnh sửa trực tiếp trên bảng.
+                        </div>
                     </div>
 
                     <div id="tab-giaovien" class="tab-content">
@@ -1078,9 +1091,9 @@
     </div>
 
     <div id="add-vk-modal" class="modal-overlay">
-        <div class="modal-box" style="width:500px; max-width:95%; text-align:left;">
+        <div class="modal-box" style="width:520px; max-width:95%; text-align:left;">
             <h3 style="margin-top:0; margin-bottom:6px; color:var(--dark);">📝 Nhập Tiết Việc Khác</h3>
-            <p style="font-size:13px; color:var(--text-muted); margin-top:0; margin-bottom:16px;">Nhập <b>Tuần (1–35)</b> và số tiết <b>dương (+)</b> để cộng thêm hoặc <b>âm (-)</b> để giảm trừ. Hệ thống tự động cộng vào đợt chứa tuần đó và Cả năm.</p>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:0; margin-bottom:16px;">Nhập <b>Tuần</b> linh hoạt (1 tuần: <code>5</code>, nhiều tuần: <code>3, 5, 7</code>, hoặc khoảng: <code>10-14</code>) và số tiết <b>dương (+)</b> hoặc <b>âm (-)</b> mỗi tuần. Hệ thống tự tách theo từng tuần và tổng hợp vào đúng Đợt &amp; Cả năm.</p>
             <div style="display:flex; flex-direction:column; gap:14px; margin-bottom:22px;">
                 <div class="form-field">
                     <label>Mã giáo viên (*)</label>
@@ -1092,15 +1105,15 @@
                 </div>
                 <div class="form-grid-2">
                     <div class="form-field">
-                        <label>Tuần (1 – 35) (*)</label>
-                        <input type="number" min="1" max="35" step="1" id="modal-vk-tuan" placeholder="VD: 5" oninput="updateModalVkPeriodHint()">
-                        <span id="modal-vk-period-hint" style="font-size:11.5px; color:var(--primary); font-weight:600; min-height:16px;"></span>
+                        <label>Tuần (linh hoạt 1–35) (*)</label>
+                        <input type="text" id="modal-vk-tuan" placeholder="VD: 5 hoặc 3, 5, 7 hoặc 10-14" oninput="updateModalVkPeriodHint()" autocomplete="off">
                     </div>
                     <div class="form-field">
-                        <label>Số tiết thực hiện (+/-) (*)</label>
-                        <input type="number" step="0.5" id="modal-vk-tiet" placeholder="VD: 4.5 hoặc -2">
+                        <label>Số tiết / tuần (+/-) (*)</label>
+                        <input type="number" step="0.5" id="modal-vk-tiet" placeholder="VD: 4.5 hoặc -2" oninput="updateModalVkPeriodHint()">
                     </div>
                 </div>
+                <div id="modal-vk-period-hint" style="font-size:12px; color:var(--primary); font-weight:600; background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:8px 10px; line-height:1.45; min-height:20px;"></div>
                 <div class="form-field">
                     <label>Ghi chú</label>
                     <input type="text" id="modal-vk-ghichu" placeholder="VD: Dạy thay lớp 10A2, Bồi dưỡng HSG, Nghỉ phép...">
@@ -2142,6 +2155,13 @@
                 const allowExcelTabs = ['tab-giaovien', 'tab-lop', 'tab-monhoc', 'tab-tohop', 'tab-kiemnhiem', 'tab-vieckhac'];
                 if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'sub_admin') && allowExcelTabs.includes(tabId)) {
                     excelPanel.style.display = 'flex';
+                    const isVkTab = tabId === 'tab-vieckhac';
+                    const sheetLbl = document.getElementById('excel-sheet-label');
+                    const loadBtn = document.getElementById('load-sheet-btn');
+                    const vkHint = document.getElementById('excel-vk-hint');
+                    if (sheetLbl) sheetLbl.innerText = isVkTab ? '2. Chọn Sheet cập nhật:' : '2. Chọn Sheet nạp đè:';
+                    if (loadBtn) loadBtn.innerText = isVkTab ? '📥 Import bổ sung' : '⚡ Thực hiện nạp';
+                    if (vkHint) vkHint.style.display = isVkTab ? 'block' : 'none';
                 } else {
                     excelPanel.style.display = 'none';
                 }
@@ -2973,6 +2993,75 @@
 
         window.loadSheetToTab = async function() {
             if (!window.workbook) return;
+
+            // Chế độ riêng cho Quản lý Việc khác: Bổ sung dữ liệu mới, bỏ qua trùng, KHÔNG xóa dữ liệu cũ
+            if (currentTabId === 'tab-vieckhac') {
+                window.showConfirm(
+                    "Import cập nhật Việc khác",
+                    "Hệ thống sẽ cập nhật thêm các dòng dữ liệu mới từ file Excel (tự tách nếu cột Tuần có nhiều tuần), tự động bỏ qua dòng trùng và GIỮ NGUYÊN toàn bộ dữ liệu cũ. Tiếp tục?",
+                    async () => {
+                        const sheetSelect = document.getElementById('sheet-select');
+                        if (!sheetSelect) return;
+                        const sheetName = sheetSelect.value;
+                        const rawSheet = XLSX.utils.sheet_to_json(window.workbook.Sheets[sheetName], { header: 1, defval: "" });
+                        if (rawSheet.length <= 1) {
+                            showToast("Sheet trống hoặc không hợp lệ!", "error");
+                            return;
+                        }
+                        const headers = rawSheet[0] || [];
+                        if (headers.length < 4) {
+                            showToast("File Excel Việc khác phải có 5 cột: 'Mã giáo viên', 'Họ tên giáo viên', 'Tuần', 'Số tiết thực hiện', 'Ghi chú'!", "error");
+                            return;
+                        }
+
+                        const defWeek = window.getPeriodWeekRange(currentPeriodId)?.startWeek || 1;
+                        const parsed = window.normalizeViecKhacWithStats(rawSheet, defWeek);
+                        if (parsed.rows.length <= 1) {
+                            showToast("Không có dòng dữ liệu Việc khác hợp lệ trong sheet Excel!", "error");
+                            return;
+                        }
+
+                        const mergeResult = window.mergeViecKhacImport(dbViecKhac, parsed.rows);
+                        const totalInvalid = mergeResult.skippedInvalidCount + parsed.invalidWeekRowCount;
+
+                        if (mergeResult.addedCount === 0) {
+                            const notes = [];
+                            if (mergeResult.skippedDuplicateCount > 0) notes.push(`bỏ qua ${mergeResult.skippedDuplicateCount} dòng trùng`);
+                            if (mergeResult.skippedLockedCount > 0) notes.push(`${mergeResult.skippedLockedCount} dòng thuộc đợt đã khóa`);
+                            if (totalInvalid > 0) notes.push(`${totalInvalid} dòng thiếu Mã GV/Tuần hợp lệ`);
+                            showToast(`Không có dữ liệu mới để thêm (${notes.join(', ') || 'không thay đổi'}). Giữ nguyên ${mergeResult.existingCount} dòng cũ!`, "warning");
+                            return;
+                        }
+
+                        const cleanData = JSON.parse(JSON.stringify(mergeResult.mergedRows));
+                        const overlay = document.getElementById('loading-overlay');
+                        if (overlay) overlay.style.display = 'flex';
+                        try {
+                            await setDoc(doc(db, getCollectionName(), "tab-vieckhac"), { excelData: JSON.stringify(cleanData) });
+                            syncMemoryState('tab-vieckhac', cleanData);
+                            window.setVkUnsavedState(false);
+
+                            // Hiển thị toàn bộ để người dùng thấy và sửa ngay các dòng vừa import
+                            const filterEl = document.getElementById('vk-period-filter');
+                            if (filterEl && filterEl.value !== 'all') filterEl.value = 'all';
+                            const searchEl = document.getElementById('vk-search-input');
+                            if (searchEl && searchEl.value) searchEl.value = '';
+
+                            renderViecKhacTable();
+                            const extras = [];
+                            if (mergeResult.skippedDuplicateCount > 0) extras.push(`bỏ qua ${mergeResult.skippedDuplicateCount} dòng trùng`);
+                            if (mergeResult.skippedLockedCount > 0) extras.push(`bỏ qua ${mergeResult.skippedLockedCount} dòng ở đợt đã khóa`);
+                            if (totalInvalid > 0) extras.push(`${totalInvalid} dòng không hợp lệ`);
+                            extras.push(`giữ nguyên ${mergeResult.existingCount} dòng cũ`);
+                            showToast(`Đã thêm ${mergeResult.addedCount} dòng mới (${extras.join(', ')}). Bạn có thể sửa trực tiếp trên bảng!`);
+                        } catch (e) {
+                            showToast("Lỗi Firebase: " + e.message, "error");
+                        }
+                        if (overlay) overlay.style.display = 'none';
+                    }
+                );
+                return;
+            }
             
             window.showConfirm("Ghi đè Dữ liệu", "CẢNH BÁO: Dữ liệu hiện tại của bảng này sẽ bị XÓA SẠCH và thay thế bằng file Excel. Bạn chắc chắn chứ?", async () => {
                 const sheetSelect = document.getElementById('sheet-select');
@@ -3003,33 +3092,19 @@
                         }
                         jsonData[i][headers.length-1] = window.formatNum(sum);
                     }
-                } else if (currentTabId === 'tab-vieckhac') {
-                    let headers = jsonData[0] || [];
-                    if (headers.length < 4) {
-                        showToast("File Excel Việc khác phải có các cột: 'Mã giáo viên', 'Họ tên giáo viên', 'Tuần', 'Số tiết thực hiện', 'Ghi chú'!", "error");
-                        return;
-                    }
-                    const defWeek = window.getPeriodWeekRange(currentPeriodId)?.startWeek || 1;
-                    jsonData = window.normalizeViecKhacData(jsonData, defWeek);
-                    if (jsonData.length <= 1) {
-                        showToast("Không có dòng dữ liệu Việc khác hợp lệ trong sheet Excel!", "error");
-                        return;
-                    }
                 }
 
                 const cleanData = JSON.parse(JSON.stringify(jsonData));
                 const overlay = document.getElementById('loading-overlay');
                 if(overlay) overlay.style.display = 'flex';
                 try {
-                    const targetDocName = (currentTabId === 'tab-vieckhac' || currentTabId === 'tab-tohop')
+                    const targetDocName = (currentTabId === 'tab-tohop')
                         ? currentTabId
                         : getDocName(currentTabId, currentPeriodId);
                     await setDoc(doc(db, getCollectionName(), targetDocName), { excelData: JSON.stringify(cleanData) });
                     syncMemoryState(currentTabId, cleanData);
                     if (currentTabId === 'tab-kiemnhiem') {
                         renderKiemNhiemTable();
-                    } else if (currentTabId === 'tab-vieckhac') {
-                        renderViecKhacTable();
                     } else {
                         renderAdminTable(currentTabId, cleanData);
                     }
@@ -5367,9 +5442,23 @@
         };
 
         // =========================================================================
-        // 4. CHỨC NĂNG QUẢN LÝ VIỆC KHÁC (THEO TUẦN • NHẬP TRỰC TIẾP / EXCEL / TỔNG HỢP)
+        // 4. CHỨC NĂNG QUẢN LÝ VIỆC KHÁC (THEO TUẦN • NHẬP LINH HOẠT / IMPORT BỔ SUNG / TỔNG HỢP)
         // =========================================================================
         const VIEC_KHAC_HEADER = ["Mã giáo viên", "Họ tên giáo viên", "Tuần", "Số tiết thực hiện", "Ghi chú"];
+        let vkHasUnsavedChanges = false;
+
+        window.setVkUnsavedState = function(hasUnsaved) {
+            vkHasUnsavedChanges = !!hasUnsaved;
+            const btn = document.getElementById("btn-save-vk");
+            if (!btn) return;
+            if (vkHasUnsavedChanges) {
+                btn.innerText = "💾 Lưu Bảng (Chưa lưu*)";
+                btn.style.boxShadow = "0 0 0 3px rgba(16, 185, 129, 0.28)";
+            } else {
+                btn.innerText = "💾 Lưu Bảng";
+                btn.style.boxShadow = "";
+            }
+        };
 
         window.escapeVkHtml = function(val) {
             return String(val === undefined || val === null ? "" : val)
@@ -5380,16 +5469,51 @@
                 .replace(/'/g, "&#39;");
         };
 
-        window.parseWeekNumber = function(val) {
-            if (val === undefined || val === null || val === "") return null;
+        // Hỗ trợ nhập Tuần linh hoạt: 5, "Tuần 5", "T5", "3, 5, 7", "10-14", "Tuần 10 đến 14", "3; 10-12"
+        window.parseWeekSpec = function(val) {
+            if (val === undefined || val === null || val === "") return [];
             if (typeof val === "number") {
                 const n = Math.trunc(val);
-                return n >= 1 && n <= 35 ? n : null;
+                return n >= 1 && n <= 35 ? [n] : [];
             }
-            const match = String(val).trim().match(/\d+/);
-            if (!match) return null;
-            const n = parseInt(match[0], 10);
-            return n >= 1 && n <= 35 ? n : null;
+            const raw = String(val)
+                .trim()
+                .replace(/[\u2013\u2014\u2212]/g, "-")
+                .replace(/(^|[\s\d])(?:đến|den|to)(?=[\s\d]|$)/gi, "$1-")
+                .replace(/\.{2,}/g, "-");
+            if (!raw) return [];
+
+            const weeksSet = new Set();
+            const tokens = raw.split(/[,;/|]+/);
+            for (const token of tokens) {
+                const cleaned = token.trim();
+                if (!cleaned) continue;
+
+                const rangeMatch = cleaned.match(/(\d+)\s*-\s*(?:tuần|tuan|t|w)?\s*(\d+)/i);
+                if (rangeMatch) {
+                    let a = parseInt(rangeMatch[1], 10);
+                    let b = parseInt(rangeMatch[2], 10);
+                    if (a > b) [a, b] = [b, a];
+                    for (let w = a; w <= b; w++) {
+                        if (w >= 1 && w <= 35) weeksSet.add(w);
+                    }
+                    continue;
+                }
+
+                const nums = cleaned.match(/\d+/g);
+                if (nums) {
+                    for (const s of nums) {
+                        const n = parseInt(s, 10);
+                        if (n >= 1 && n <= 35) weeksSet.add(n);
+                    }
+                }
+            }
+            return Array.from(weeksSet).sort((a, b) => a - b);
+        };
+
+        window.parseWeekNumber = function(val) {
+            const weeks = window.parseWeekSpec(val);
+            return weeks.length > 0 ? weeks[0] : null;
         };
 
         window.getPeriodWeekRange = function(periodId) {
@@ -5439,9 +5563,12 @@
             return "";
         };
 
-        window.normalizeViecKhacData = function(rawRows, defaultWeek = 1) {
+        window.normalizeViecKhacWithStats = function(rawRows, defaultWeek = 1) {
             const result = [[...VIEC_KHAC_HEADER]];
-            if (!Array.isArray(rawRows) || rawRows.length === 0) return result;
+            let invalidWeekRowCount = 0;
+            if (!Array.isArray(rawRows) || rawRows.length === 0) {
+                return { rows: result, invalidWeekRowCount };
+            }
 
             const firstRow = Array.isArray(rawRows[0]) ? rawRows[0] : [];
             const firstCell = String(firstRow[0] ?? "").trim().toLowerCase();
@@ -5477,20 +5604,100 @@
                     ghiChu = String(row[4] ?? "").trim();
                 }
 
-                const isBlank =
-                    !maGv &&
-                    !rawTen &&
-                    (rawTuan === undefined || rawTuan === null || String(rawTuan).trim() === "") &&
-                    (rawTiet === undefined || rawTiet === null || String(rawTiet).trim() === "") &&
-                    !ghiChu;
+                const rawTuanStr = rawTuan === undefined || rawTuan === null ? "" : String(rawTuan).trim();
+                const rawTietStr = rawTiet === undefined || rawTiet === null ? "" : String(rawTiet).trim();
+                const isBlank = !maGv && !rawTen && !rawTuanStr && !rawTietStr && !ghiChu;
                 if (isBlank) continue;
 
                 const tenGv = rawTen || window.getTeacherNameByCode(maGv);
-                const tuan = window.parseWeekNumber(rawTuan) ?? defaultWeek;
+                const parsedWeeks = window.parseWeekSpec(rawTuan);
+                let weeksToEmit = parsedWeeks;
+                if (parsedWeeks.length === 0) {
+                    if (rawTuanStr === "") {
+                        weeksToEmit = [defaultWeek];
+                    } else {
+                        invalidWeekRowCount += 1;
+                        continue;
+                    }
+                }
                 const soTiet = window.formatNum(window.parseFloatSafe(rawTiet));
-                result.push([maGv, tenGv, tuan, soTiet, ghiChu]);
+                for (const w of weeksToEmit) {
+                    result.push([maGv, tenGv, w, soTiet, ghiChu]);
+                }
             }
-            return result;
+            return { rows: result, invalidWeekRowCount };
+        };
+
+        window.normalizeViecKhacData = function(rawRows, defaultWeek = 1) {
+            return window.normalizeViecKhacWithStats(rawRows, defaultWeek).rows;
+        };
+
+        window.buildViecKhacRowKey = function(row) {
+            const ma = String(row[0] ?? "").trim().toLowerCase();
+            const tuan = window.parseWeekNumber(row[2]) ?? 0;
+            const tiet = window.formatNum(window.parseFloatSafe(row[3]));
+            const ghiChu = String(row[4] ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+            return `${ma}|${tuan}|${tiet}|${ghiChu}`;
+        };
+
+        window.mergeViecKhacImport = function(existingRows, incomingNormalizedRows) {
+            const baseRows = (Array.isArray(existingRows) && existingRows.length > 0)
+                ? [[...VIEC_KHAC_HEADER], ...existingRows.slice(1).filter(r => Array.isArray(r)).map(r => [...r])]
+                : [[...VIEC_KHAC_HEADER]];
+
+            const existingCount = Math.max(0, baseRows.length - 1);
+            const seenKeys = new Set();
+            for (let i = 1; i < baseRows.length; i++) {
+                seenKeys.add(window.buildViecKhacRowKey(baseRows[i]));
+            }
+
+            let addedCount = 0;
+            let skippedDuplicateCount = 0;
+            let skippedLockedCount = 0;
+            let skippedInvalidCount = 0;
+
+            const startIdx = (Array.isArray(incomingNormalizedRows) && incomingNormalizedRows.length > 0) ? 1 : 0;
+            for (let i = startIdx; i < (incomingNormalizedRows?.length || 0); i++) {
+                const row = incomingNormalizedRows[i];
+                if (!Array.isArray(row)) continue;
+
+                const ma = String(row[0] ?? "").trim();
+                const ten = String(row[1] ?? "").trim() || window.getTeacherNameByCode(ma);
+                const tuan = window.parseWeekNumber(row[2]);
+                const tiet = window.formatNum(window.parseFloatSafe(row[3]));
+                const ghiChu = String(row[4] ?? "").trim();
+
+                if (!ma || tuan === null) {
+                    skippedInvalidCount += 1;
+                    continue;
+                }
+
+                const pInfo = window.getPeriodForWeek(tuan);
+                if (pInfo && pInfo.isLocked) {
+                    skippedLockedCount += 1;
+                    continue;
+                }
+
+                const canonicalRow = [ma, ten, tuan, tiet, ghiChu];
+                const key = window.buildViecKhacRowKey(canonicalRow);
+                if (seenKeys.has(key)) {
+                    skippedDuplicateCount += 1;
+                    continue;
+                }
+
+                seenKeys.add(key);
+                baseRows.push(canonicalRow);
+                addedCount += 1;
+            }
+
+            return {
+                mergedRows: baseRows,
+                addedCount,
+                skippedDuplicateCount,
+                skippedLockedCount,
+                skippedInvalidCount,
+                existingCount
+            };
         };
 
         window.summarizeViecKhac = function(rows, weekRange = null) {
@@ -5565,24 +5772,62 @@
             const sel = document.getElementById("vk-period-filter");
             const filterVal = sel ? sel.value : "all";
             const range = (filterVal && filterVal !== "all") ? window.getPeriodWeekRange(filterVal) : null;
+            const searchEl = document.getElementById("vk-search-input");
+            const searchQ = searchEl ? String(searchEl.value || "").trim().toLowerCase() : "";
+            const sortEl = document.getElementById("vk-sort-select");
+            const sortMode = sortEl ? sortEl.value : "order";
+
             const indices = [];
             for (let i = 1; i < dbViecKhac.length; i++) {
                 const row = dbViecKhac[i];
                 if (!row) continue;
-                if (!range) {
-                    indices.push(i);
-                } else {
+
+                // 1. Lọc theo Đợt (phạm vi tuần)
+                if (range) {
                     const tuan = window.parseWeekNumber(row[2]);
                     if (tuan === null) {
-                        if (range.isFirst) indices.push(i);
+                        if (!range.isFirst) continue;
                     } else {
                         const belowFirst = range.isFirst && tuan < range.startWeek;
                         const inRange = tuan >= range.startWeek && tuan <= range.endWeek;
                         const aboveLast = range.isLast && tuan > range.endWeek;
-                        if (inRange || belowFirst || aboveLast) indices.push(i);
+                        if (!inRange && !belowFirst && !aboveLast) continue;
                     }
                 }
+
+                // 2. Lọc theo từ khóa tìm kiếm (Mã GV, Họ tên, Tuần, Ghi chú)
+                if (searchQ) {
+                    const maStr = String(row[0] ?? "").toLowerCase();
+                    const tenStr = String(row[1] ?? "").toLowerCase();
+                    const tuanVal = window.parseWeekNumber(row[2]);
+                    const tuanStr = tuanVal !== null ? `tuần ${tuanVal} t${tuanVal} ${tuanVal}` : "";
+                    const gcStr = String(row[4] ?? "").toLowerCase();
+                    if (!maStr.includes(searchQ) && !tenStr.includes(searchQ) && !tuanStr.includes(searchQ) && !gcStr.includes(searchQ)) {
+                        continue;
+                    }
+                }
+
+                indices.push(i);
             }
+
+            if (sortMode === "teacher_week") {
+                indices.sort((ia, ib) => {
+                    const ra = dbViecKhac[ia] || [];
+                    const rb = dbViecKhac[ib] || [];
+                    const cmpMa = String(ra[0] ?? "").localeCompare(String(rb[0] ?? ""), "vi", { numeric: true });
+                    if (cmpMa !== 0) return cmpMa;
+                    return (window.parseWeekNumber(ra[2]) ?? 99) - (window.parseWeekNumber(rb[2]) ?? 99);
+                });
+            } else if (sortMode === "week_asc") {
+                indices.sort((ia, ib) => {
+                    const ra = dbViecKhac[ia] || [];
+                    const rb = dbViecKhac[ib] || [];
+                    const cmpW = (window.parseWeekNumber(ra[2]) ?? 99) - (window.parseWeekNumber(rb[2]) ?? 99);
+                    if (cmpW !== 0) return cmpW;
+                    return String(ra[0] ?? "").localeCompare(String(rb[0] ?? ""), "vi", { numeric: true });
+                });
+            }
+
             return indices;
         }
 
@@ -5661,7 +5906,8 @@
                                 onchange="updateViecKhacCell(${rowIdx}, 1, this)" ${disabledAttr}>
                         </td>
                         <td style="text-align:center;">
-                            <input type="number" min="1" max="35" step="1" class="edit-input" style="text-align:center; font-weight:600;" value="${tuan}" placeholder="1-35"
+                            <input type="text" class="edit-input" style="text-align:center; font-weight:600;" value="${tuan}" placeholder="5 hoặc 3,5 hoặc 10-12"
+                                title="Nhập linh hoạt: 5, Tuần 5, 3, 5, 7 hoặc 10-14"
                                 onchange="updateViecKhacCell(${rowIdx}, 2, this)" ${disabledAttr}>
                             <div class="vk-period-tag" style="font-size:11px; color:var(--text-muted); margin-top:3px;">${periodTag}${isRowLocked ? " 🔒" : ""}</div>
                         </td>
@@ -5692,7 +5938,10 @@
             const sel = document.getElementById("vk-period-filter");
             const filterVal = sel && sel.value !== "all" ? sel.value : currentPeriodId;
             const defaultWeek = window.getPeriodWeekRange(filterVal)?.startWeek || 1;
+            const searchEl = document.getElementById("vk-search-input");
+            if (searchEl && searchEl.value) searchEl.value = "";
             dbViecKhac.push(["", "", defaultWeek, 0, ""]);
+            window.setVkUnsavedState(true);
             window.renderViecKhacTable();
             const tbl = document.getElementById("table-vieckhac");
             if (tbl) {
@@ -5718,18 +5967,36 @@
             } else if (colIndex === 1) {
                 dbViecKhac[rowIndex][1] = String(inputEl.value || "").trim();
             } else if (colIndex === 2) {
-                const w = window.parseWeekNumber(inputEl.value);
-                if (w === null) {
-                    showToast("Tuần phải nằm trong khoảng từ 1 đến 35!", "warning");
+                const weeks = window.parseWeekSpec(inputEl.value);
+                if (weeks.length === 0) {
+                    showToast("Tuần phải nằm trong khoảng từ 1 đến 35 (VD: 5; Tuần 5; 3, 5; 10-12)!", "warning");
                     inputEl.value = dbViecKhac[rowIndex][2] || 1;
                     return;
                 }
-                dbViecKhac[rowIndex][2] = w;
-                inputEl.value = w;
-                const tr = inputEl.closest("tr");
-                const tagEl = tr ? tr.querySelector(".vk-period-tag") : null;
-                const pInfo = window.getPeriodForWeek(w);
-                if (tagEl) tagEl.innerText = pInfo ? `${pInfo.name}${pInfo.isLocked ? " 🔒" : ""}` : "";
+                const lockedWeeks = weeks.filter(w => window.getPeriodForWeek(w)?.isLocked);
+                if (lockedWeeks.length > 0) {
+                    showToast(`Tuần ${lockedWeeks.join(", ")} thuộc đợt đã khóa, không thể chuyển vào!`, "error");
+                    inputEl.value = dbViecKhac[rowIndex][2] || 1;
+                    return;
+                }
+                if (weeks.length === 1) {
+                    const w = weeks[0];
+                    dbViecKhac[rowIndex][2] = w;
+                    inputEl.value = w;
+                    const tr = inputEl.closest("tr");
+                    const tagEl = tr ? tr.querySelector(".vk-period-tag") : null;
+                    const pInfo = window.getPeriodForWeek(w);
+                    if (tagEl) tagEl.innerText = pInfo ? `${pInfo.name}${pInfo.isLocked ? " 🔒" : ""}` : "";
+                } else {
+                    // Tự động tách 1 dòng thành nhiều dòng theo từng tuần
+                    const baseRow = [...dbViecKhac[rowIndex]];
+                    const expanded = weeks.map(w => [baseRow[0], baseRow[1], w, baseRow[3], baseRow[4]]);
+                    dbViecKhac.splice(rowIndex, 1, ...expanded);
+                    window.setVkUnsavedState(true);
+                    window.renderViecKhacTable();
+                    showToast(`Đã tự tách thành ${weeks.length} dòng (Tuần ${weeks.join(", ")})! Nhấn '💾 Lưu Bảng' để lưu.`);
+                    return;
+                }
             } else if (colIndex === 3) {
                 const val = window.formatNum(window.parseFloatSafe(inputEl.value));
                 dbViecKhac[rowIndex][3] = val;
@@ -5739,42 +6006,46 @@
             } else if (colIndex === 4) {
                 dbViecKhac[rowIndex][4] = String(inputEl.value || "").trim();
             }
+            window.setVkUnsavedState(true);
             updateViecKhacStats();
         };
 
         window.deleteViecKhacRow = function(rowIndex) {
             if (!dbViecKhac[rowIndex]) return;
             dbViecKhac.splice(rowIndex, 1);
+            window.setVkUnsavedState(true);
             window.renderViecKhacTable();
             showToast("Đã xóa dòng! Nhấn '💾 Lưu Bảng' để lưu thay đổi.", "warning");
         };
 
         window.saveViecKhacTab = async function() {
             const tbl = document.getElementById("table-vieckhac");
+            const domUpdates = new Map();
             if (tbl) {
                 const rows = tbl.querySelectorAll("tbody tr[data-vk-index]");
                 rows.forEach(tr => {
                     const idx = parseInt(tr.getAttribute("data-vk-index"), 10);
                     const inputs = tr.querySelectorAll("input");
-                    if (isNaN(idx) || !dbViecKhac[idx] || inputs.length < 5) return;
+                    if (isNaN(idx) || !dbViecKhac[idx] || inputs.length < 5 || inputs[0].disabled) return;
                     const ma = String(inputs[0].value || "").trim();
                     let ten = String(inputs[1].value || "").trim();
-                    const tuan = window.parseWeekNumber(inputs[2].value);
+                    const rawTuanVal = inputs[2].value;
                     const tiet = window.formatNum(window.parseFloatSafe(inputs[3].value));
                     const ghiChu = String(inputs[4].value || "").trim();
                     if (!ten && ma) ten = window.getTeacherNameByCode(ma);
-                    dbViecKhac[idx] = [ma, ten, tuan ?? "", tiet, ghiChu];
+                    domUpdates.set(idx, [ma, ten, rawTuanVal, tiet, ghiChu]);
                 });
             }
 
-            // Lọc bỏ các dòng hoàn toàn trống và kiểm tra hợp lệ
+            // Lọc bỏ các dòng trống, tách tuần linh hoạt và kiểm tra hợp lệ
             const cleaned = [[...VIEC_KHAC_HEADER]];
             for (let i = 1; i < dbViecKhac.length; i++) {
-                const r = dbViecKhac[i];
+                const isEdited = domUpdates.has(i);
+                const r = isEdited ? domUpdates.get(i) : dbViecKhac[i];
                 if (!r) continue;
                 const ma = String(r[0] || "").trim();
                 const ten = String(r[1] || "").trim() || window.getTeacherNameByCode(ma);
-                const tuan = window.parseWeekNumber(r[2]);
+                const weeks = window.parseWeekSpec(r[2]);
                 const tiet = window.formatNum(window.parseFloatSafe(r[3]));
                 const ghiChu = String(r[4] || "").trim();
                 if (!ma && !ten && tiet === 0 && !ghiChu) continue;
@@ -5782,11 +6053,20 @@
                     showToast(`Dòng ${i}: Vui lòng nhập Mã giáo viên!`, "error");
                     return;
                 }
-                if (tuan === null) {
+                if (weeks.length === 0) {
                     showToast(`Dòng ${i} (${ma}): Vui lòng nhập Tuần hợp lệ (1 – 35)!`, "error");
                     return;
                 }
-                cleaned.push([ma, ten, tuan, tiet, ghiChu]);
+                if (isEdited) {
+                    const lockedW = weeks.filter(w => window.getPeriodForWeek(w)?.isLocked);
+                    if (lockedW.length > 0) {
+                        showToast(`Dòng ${i} (${ma}): Tuần ${lockedW.join(", ")} thuộc đợt đã khóa, không thể lưu vào đợt này!`, "error");
+                        return;
+                    }
+                }
+                for (const w of weeks) {
+                    cleaned.push([ma, ten, w, tiet, ghiChu]);
+                }
             }
             dbViecKhac = cleaned;
 
@@ -5796,6 +6076,7 @@
                 await setDoc(doc(db, getCollectionName(), "tab-vieckhac"), {
                     excelData: JSON.stringify(dbViecKhac)
                 });
+                window.setVkUnsavedState(false);
                 window.renderViecKhacTable();
                 showToast("Đã lưu bảng Việc khác! Số tiết đã tự động tổng hợp theo Tuần vào tất cả báo cáo.");
             } catch (e) {
@@ -5806,20 +6087,60 @@
 
         window.updateModalVkPeriodHint = function() {
             const tuanEl = document.getElementById("modal-vk-tuan");
+            const tietEl = document.getElementById("modal-vk-tiet");
             const hintEl = document.getElementById("modal-vk-period-hint");
             if (!tuanEl || !hintEl) return;
-            const w = window.parseWeekNumber(tuanEl.value);
-            if (w === null) {
-                hintEl.innerText = "Nhập số tuần từ 1 đến 35";
+
+            const weeks = window.parseWeekSpec(tuanEl.value);
+            if (weeks.length === 0) {
+                hintEl.innerText = "⚠️ Nhập tuần hợp lệ (1–35). VD: 5 | Tuần 5 | 3, 5, 7 | 10-14";
                 hintEl.style.color = "var(--danger)";
                 return;
             }
-            const pInfo = window.getPeriodForWeek(w);
-            if (pInfo) {
-                hintEl.innerText = `→ Tính vào ${pInfo.name} (Tuần ${pInfo.startWeek} – ${pInfo.endWeek})${pInfo.isLocked ? " [Đã khóa]" : ""}`;
-                hintEl.style.color = pInfo.isLocked ? "var(--danger)" : "var(--primary)";
+
+            // Gom nhóm các tuần theo từng Đợt
+            const byPeriod = new Map();
+            const lockedWeeks = [];
+            weeks.forEach(w => {
+                const pInfo = window.getPeriodForWeek(w);
+                if (pInfo) {
+                    if (pInfo.isLocked) lockedWeeks.push(w);
+                    if (!byPeriod.has(pInfo.id)) {
+                        byPeriod.set(pInfo.id, { info: pInfo, weeks: [] });
+                    }
+                    byPeriod.get(pInfo.id).weeks.push(w);
+                }
+            });
+
+            const periodSummaries = [];
+            byPeriod.forEach(entry => {
+                const wList = entry.weeks.map(w => `T${w}`).join(", ");
+                periodSummaries.push(`${entry.info.name} (${wList}${entry.info.isLocked ? " 🔒" : ""})`);
+            });
+
+            const rawTiet = tietEl ? String(tietEl.value || "").trim() : "";
+            let totalSuffix = "";
+            if (rawTiet !== "") {
+                const perWeek = window.formatNum(window.parseFloatSafe(rawTiet));
+                const total = window.formatNum(perWeek * weeks.length);
+                const totalStr = total > 0 ? `+${total}` : `${total}`;
+                totalSuffix = weeks.length > 1
+                    ? ` • Tổng: ${weeks.length} tuần × ${perWeek > 0 ? "+" + perWeek : perWeek} = ${totalStr} tiết`
+                    : ` • ${totalStr} tiết`;
+            }
+
+            if (lockedWeeks.length > 0) {
+                hintEl.innerText = `🔒 Tuần ${lockedWeeks.join(", ")} thuộc đợt đã khóa • ${periodSummaries.join(" | ")}`;
+                hintEl.style.color = "var(--danger)";
+            } else if (weeks.length === 1) {
+                const p = window.getPeriodForWeek(weeks[0]);
+                hintEl.innerText = p
+                    ? `→ Tính vào ${p.name} (Tuần ${p.startWeek} – ${p.endWeek})${totalSuffix}`
+                    : `→ Tuần ${weeks[0]}${totalSuffix}`;
+                hintEl.style.color = "var(--primary)";
             } else {
-                hintEl.innerText = "";
+                hintEl.innerText = `→ Tự tách thành ${weeks.length} dòng: ${periodSummaries.join(" | ")}${totalSuffix}`;
+                hintEl.style.color = "var(--primary)";
             }
         };
 
@@ -5857,17 +6178,18 @@
         window.submitAddViecKhacModal = async function() {
             const ma = String(document.getElementById("modal-vk-ma")?.value || "").trim();
             let ten = String(document.getElementById("modal-vk-ten")?.value || "").trim();
-            const tuan = window.parseWeekNumber(document.getElementById("modal-vk-tuan")?.value);
+            const weeks = window.parseWeekSpec(document.getElementById("modal-vk-tuan")?.value);
             const rawTiet = String(document.getElementById("modal-vk-tiet")?.value || "").trim();
             const ghiChu = String(document.getElementById("modal-vk-ghichu")?.value || "").trim();
 
             if (!ma) return showToast("Vui lòng nhập Mã giáo viên!", "error");
             if (!ten) ten = window.getTeacherNameByCode(ma);
             if (!ten) return showToast("Vui lòng nhập Họ tên giáo viên!", "error");
-            if (tuan === null) return showToast("Vui lòng nhập Tuần hợp lệ (từ 1 đến 35)!", "error");
-            const targetPeriod = window.getPeriodForWeek(tuan);
-            if (targetPeriod && targetPeriod.isLocked) {
-                return showToast(`Tuần ${tuan} thuộc ${targetPeriod.name} đã bị khóa, không thể thêm mới!`, "error");
+            if (weeks.length === 0) return showToast("Vui lòng nhập Tuần hợp lệ (1–35, VD: 5 hoặc 3, 5 hoặc 10-14)!", "error");
+
+            const lockedWeeks = weeks.filter(w => window.getPeriodForWeek(w)?.isLocked);
+            if (lockedWeeks.length > 0) {
+                return showToast(`Tuần ${lockedWeeks.join(", ")} thuộc đợt đã bị khóa, không thể thêm mới!`, "error");
             }
             if (rawTiet === "") return showToast("Vui lòng nhập Số tiết thực hiện (có thể âm hoặc dương)!", "error");
 
@@ -5875,7 +6197,9 @@
             if (!Array.isArray(dbViecKhac) || dbViecKhac.length === 0) {
                 dbViecKhac = [[...VIEC_KHAC_HEADER]];
             }
-            dbViecKhac.push([ma, ten, tuan, soTiet, ghiChu]);
+            weeks.forEach(w => {
+                dbViecKhac.push([ma, ten, w, soTiet, ghiChu]);
+            });
 
             const overlay = document.getElementById("loading-overlay");
             if (overlay) overlay.style.display = "flex";
@@ -5883,10 +6207,17 @@
                 await setDoc(doc(db, getCollectionName(), "tab-vieckhac"), {
                     excelData: JSON.stringify(dbViecKhac)
                 });
+                window.setVkUnsavedState(false);
                 const modal = document.getElementById("add-vk-modal");
                 if (modal) modal.style.display = "none";
                 window.renderViecKhacTable();
-                showToast(`Đã lưu Việc khác Tuần ${tuan} (${soTiet > 0 ? "+" + soTiet : soTiet} tiết) cho ${ten}!`);
+                const totalTiet = window.formatNum(soTiet * weeks.length);
+                const totalStr = totalTiet > 0 ? `+${totalTiet}` : `${totalTiet}`;
+                if (weeks.length === 1) {
+                    showToast(`Đã lưu Việc khác Tuần ${weeks[0]} (${totalStr} tiết) cho ${ten}!`);
+                } else {
+                    showToast(`Đã lưu ${weeks.length} dòng Việc khác (Tuần ${weeks.join(", ")}, tổng ${totalStr} tiết) cho ${ten}!`);
+                }
             } catch (e) {
                 showToast("Lỗi khi lưu Việc khác: " + e.message, "error");
             }
@@ -5901,18 +6232,18 @@
                 [...VIEC_KHAC_HEADER],
                 [t1[0], t1[1], 3, 4.5, "Dạy thay lớp 10A2 (cộng tiết)"],
                 [t1[0], t1[1], 8, -1.5, "Nghỉ phép việc riêng (trừ tiết)"],
-                [t2[0], t2[1], 15, -2, "Đi tập huấn chuyên môn (trừ tiết)"],
-                [t3[0], t3[1], 26, 3, "Bồi dưỡng đội tuyển HSG (cộng tiết)"]
+                [t2[0], t2[1], "15-16", -2, "Đi tập huấn chuyên môn (nhập khoảng tuần)"],
+                [t3[0], t3[1], "26, 28", 3, "Bồi dưỡng đội tuyển HSG (nhập nhiều tuần)"]
             ];
         };
 
         window.downloadViecKhacTemplate = function() {
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(window.buildViecKhacSampleRows());
-            ws["!cols"] = [{ wch: 16 }, { wch: 26 }, { wch: 10 }, { wch: 20 }, { wch: 38 }];
+            ws["!cols"] = [{ wch: 16 }, { wch: 26 }, { wch: 14 }, { wch: 20 }, { wch: 42 }];
             XLSX.utils.book_append_sheet(wb, ws, "Viec_Khac");
             XLSX.writeFile(wb, "Mau_Viec_Khac_PCCM.xlsx");
-            showToast("Đã tải file mẫu Việc khác (có cột Tuần & dữ liệu mẫu +/-)!");
+            showToast("Đã tải file mẫu Việc khác (5 cột, hỗ trợ cột Tuần linh hoạt)!");
         };
 
         window.exportViecKhacToExcel = function() {
@@ -5923,7 +6254,7 @@
             });
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(dataToExport);
-            ws["!cols"] = [{ wch: 16 }, { wch: 26 }, { wch: 10 }, { wch: 20 }, { wch: 38 }];
+            ws["!cols"] = [{ wch: 16 }, { wch: 26 }, { wch: 12 }, { wch: 20 }, { wch: 38 }];
             XLSX.utils.book_append_sheet(wb, ws, "Viec_Khac");
             XLSX.writeFile(wb, "Viec_Khac_PCCM.xlsx");
             showToast("Đã xuất file Excel Việc khác!");
