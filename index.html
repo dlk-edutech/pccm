@@ -623,7 +623,7 @@
                         <!-- Chế độ áp dụng khi thêm / cập nhật Giáo viên cho các đợt sau -->
                         <div class="multi-period-panel admin-action lock-hidden" id="gv-multi-period-panel">
                             <div class="multi-period-header">
-                                <div class="multi-period-title">📌 Chế độ áp dụng khi thêm / sửa Giáo viên <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ lưu đè các cột thông tin có sửa của các Giáo viên vừa chỉnh sửa; GV mới thêm sẽ được chèn đầy đủ)</span>:</div>
+                                <div class="multi-period-title">📌 Chế độ áp dụng khi thêm / sửa / xóa Giáo viên <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ lưu đè các cột thông tin có sửa của các Giáo viên vừa chỉnh sửa; GV mới thêm sẽ được chèn đầy đủ)</span>:</div>
                             </div>
                             <div class="multi-period-modes">
                                 <label><input type="radio" name="gv-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('gv')"> Chỉ đợt hiện tại</label>
@@ -649,6 +649,20 @@
                                 <select class="period-selector" onchange="changePeriod(this.value)"><option value="default">Đang tải...</option></select>
                             </div>
                         </div>
+
+                        <!-- Chế độ áp dụng khi thêm / sửa / xóa Lớp học cho các đợt khác -->
+                        <div class="multi-period-panel admin-action lock-hidden" id="lop-multi-period-panel">
+                            <div class="multi-period-header">
+                                <div class="multi-period-title">📌 Chế độ áp dụng khi thêm / sửa / xóa Lớp học <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ lưu đè các cột thông tin có sửa của các Lớp vừa chỉnh sửa; Lớp mới thêm sẽ được chèn đầy đủ)</span>:</div>
+                            </div>
+                            <div class="multi-period-modes">
+                                <label><input type="radio" name="lop-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('lop')"> Chỉ đợt hiện tại</label>
+                                <label><input type="radio" name="lop-apply-mode" value="all_after" onchange="renderTargetPeriodsBox('lop')"> Áp dụng cho tất cả các đợt sau đó</label>
+                                <label><input type="radio" name="lop-apply-mode" value="custom" onchange="renderTargetPeriodsBox('lop')"> Áp dụng cho một số đợt tùy chọn</label>
+                            </div>
+                            <div id="lop-target-periods-box" class="period-target-box"></div>
+                        </div>
+
                         <div class="table-container">
                             <table id="table-lop">
                                 <thead><tr><th>Lớp</th><th>Mã TH môn</th><th>Mã GVCN</th><th style="width:120px;text-align:center;" class="admin-action lock-hidden">Thao tác</th></tr></thead>
@@ -665,6 +679,20 @@
                                 <select class="period-selector" onchange="changePeriod(this.value)"><option value="default">Đang tải...</option></select>
                             </div>
                         </div>
+
+                        <!-- Chế độ áp dụng khi thêm / sửa / xóa Môn học cho các đợt khác -->
+                        <div class="multi-period-panel admin-action lock-hidden" id="monhoc-multi-period-panel">
+                            <div class="multi-period-header">
+                                <div class="multi-period-title">📌 Chế độ áp dụng khi thêm / sửa / xóa Môn học <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ lưu đè các cột thông tin có sửa của các Môn vừa chỉnh sửa; Môn mới thêm sẽ được chèn đầy đủ)</span>:</div>
+                            </div>
+                            <div class="multi-period-modes">
+                                <label><input type="radio" name="monhoc-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('monhoc')"> Chỉ đợt hiện tại</label>
+                                <label><input type="radio" name="monhoc-apply-mode" value="all_after" onchange="renderTargetPeriodsBox('monhoc')"> Áp dụng cho tất cả các đợt sau đó</label>
+                                <label><input type="radio" name="monhoc-apply-mode" value="custom" onchange="renderTargetPeriodsBox('monhoc')"> Áp dụng cho một số đợt tùy chọn</label>
+                            </div>
+                            <div id="monhoc-target-periods-box" class="period-target-box"></div>
+                        </div>
+
                         <div class="table-container">
                             <table id="table-monhoc">
                                 <thead><tr><th>Mã môn</th><th>Tên môn</th><th>Số tiết/tuần</th><th style="width:120px;text-align:center;" class="admin-action lock-hidden">Thao tác</th></tr></thead>
@@ -674,7 +702,27 @@
                     </div>
 
                     <div id="tab-tohop" class="tab-content">
-                        <div class="action-bar admin-action lock-hidden"><button class="btn btn-success" onclick="addNewRow('table-tohop')">+ Thêm dòng mới</button></div>
+                        <div class="action-bar" style="justify-content: space-between;">
+                            <button class="btn btn-success admin-action lock-hidden" onclick="addNewRow('table-tohop')">+ Thêm dòng mới</button>
+                            <div class="period-picker-container">
+                                <span>Chọn Đợt:</span>
+                                <select class="period-selector" onchange="changePeriod(this.value)"><option value="default">Đang tải...</option></select>
+                            </div>
+                        </div>
+
+                        <!-- Chế độ áp dụng khi thêm / sửa / xóa Tổ hợp Môn cho các đợt khác -->
+                        <div class="multi-period-panel admin-action lock-hidden" id="tohop-multi-period-panel">
+                            <div class="multi-period-header">
+                                <div class="multi-period-title">📌 Chế độ áp dụng khi thêm / sửa / xóa Tổ hợp Môn <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ lưu đè các cột thông tin có sửa của các Tổ hợp vừa chỉnh sửa; Tổ hợp mới thêm sẽ được chèn đầy đủ)</span>:</div>
+                            </div>
+                            <div class="multi-period-modes">
+                                <label><input type="radio" name="tohop-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('tohop')"> Chỉ đợt hiện tại</label>
+                                <label><input type="radio" name="tohop-apply-mode" value="all_after" onchange="renderTargetPeriodsBox('tohop')"> Áp dụng cho tất cả các đợt sau đó</label>
+                                <label><input type="radio" name="tohop-apply-mode" value="custom" onchange="renderTargetPeriodsBox('tohop')"> Áp dụng cho một số đợt tùy chọn</label>
+                            </div>
+                            <div id="tohop-target-periods-box" class="period-target-box"></div>
+                        </div>
+
                         <div class="table-container">
                             <table id="table-tohop">
                                 <thead><tr><th>Mã TH môn</th><th>Các môn trong tổ hợp</th><th>Các môn có chuyên đề</th><th style="width:120px;text-align:center;" class="admin-action lock-hidden">Thao tác</th></tr></thead>
@@ -1156,14 +1204,12 @@
                         { id: 'p_dot2', name: 'Đợt 2', startWeek: 12, isLocked: false },
                         { id: 'p_dot3', name: 'Đợt 3', startWeek: 24, isLocked: false }
                     ])
-                },
-                "pccm_data/tab-tohop": {
-                    excelData: JSON.stringify([
-                        ["Mã TH môn", "Các môn trong tổ hợp", "Các môn có chuyên đề"],
-                        ["TH1", "Toán học, Toán, Ngữ văn, Văn, Tiếng Anh, Anh, Vật lý, Lý, Sinh hoạt, SH", "Toán học, Toán"]
-                    ])
                 }
             };
+            const baseCombos = [
+                ["Mã TH môn", "Các môn trong tổ hợp", "Các môn có chuyên đề"],
+                ["TH1", "Toán học, Toán, Ngữ văn, Văn, Tiếng Anh, Anh, Vật lý, Lý, Sinh hoạt, SH", "Toán học, Toán"]
+            ];
             const baseSubjects = [
                 ["Mã môn", "Tên môn", "Số tiết/tuần"],
                 ["Toán", "Toán học", "3"],
@@ -1192,6 +1238,7 @@
             ['default', 'p_dot2', 'p_dot3'].forEach(pid => {
                 const sfx = pid === 'default' ? '' : '_' + pid;
                 seed[`pccm_data/tab-monhoc${sfx}`] = { excelData: JSON.stringify(baseSubjects) };
+                seed[`pccm_data/tab-tohop${sfx}`] = { excelData: JSON.stringify(baseCombos) };
                 seed[`pccm_data/tab-lop${sfx}`] = { excelData: JSON.stringify(baseClasses) };
                 seed[`pccm_data/tab-giaovien${sfx}`] = { excelData: JSON.stringify(baseTeachers) };
                 seed[`pccm_data/tab-phancong${sfx}`] = { assignmentData: JSON.stringify(baseAssignments) };
@@ -1391,7 +1438,6 @@
         }
 
         function getDocName(baseName, pId) {
-            if(baseName === 'tab-tohop') return baseName;
             if(pId === 'default') return baseName;
             return baseName + "_" + pId;
         }
@@ -1844,7 +1890,7 @@
             const [snapLop, snapMon, snapToHop, snapPc, snapGv, snapKn, snapVk, snapTkbS, snapTkbC, snapDeXuat] = await Promise.all([
                 getDoc(doc(db, getCollectionName(), getDocName("tab-lop", currentPeriodId))),
                 getDoc(doc(db, getCollectionName(), getDocName("tab-monhoc", currentPeriodId))),
-                getDoc(doc(db, getCollectionName(), "tab-tohop")),
+                getDoc(doc(db, getCollectionName(), getDocName("tab-tohop", currentPeriodId))),
                 getDoc(doc(db, getCollectionName(), getDocName("tab-phancong", currentPeriodId))),
                 getDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", currentPeriodId))),
                 getDoc(doc(db, getCollectionName(), getDocName("tab-kiemnhiem", currentPeriodId))),
@@ -1859,9 +1905,14 @@
                 finalSnapMon = await getDoc(doc(db, getCollectionName(), "tab-monhoc"));
             }
 
+            let finalSnapToHop = snapToHop;
+            if (!finalSnapToHop.exists() && currentPeriodId !== 'default') {
+                finalSnapToHop = await getDoc(doc(db, getCollectionName(), "tab-tohop"));
+            }
+
             dbClasses = snapLop.exists() ? JSON.parse(snapLop.data().excelData) : [];
             dbSubjects = finalSnapMon.exists() ? JSON.parse(finalSnapMon.data().excelData) : [];
-            dbCombos = snapToHop.exists() ? JSON.parse(snapToHop.data().excelData) : [];
+            dbCombos = finalSnapToHop.exists() ? JSON.parse(finalSnapToHop.data().excelData) : [];
             dbAssignments = snapPc.exists() ? JSON.parse(snapPc.data().assignmentData || "[]") : [];
             dbTeachers = snapGv.exists() ? migrateTeachersDb(JSON.parse(snapGv.data().excelData)) : [];
             
@@ -1968,6 +2019,7 @@
                 await setDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", newId)), { excelData: JSON.stringify(dbTeachers) });
                 await setDoc(doc(db, getCollectionName(), getDocName("tab-lop", newId)), { excelData: JSON.stringify(dbClasses) });
                 await setDoc(doc(db, getCollectionName(), getDocName("tab-monhoc", newId)), { excelData: JSON.stringify(dbSubjects) });
+                await setDoc(doc(db, getCollectionName(), getDocName("tab-tohop", newId)), { excelData: JSON.stringify(dbCombos) });
                 await setDoc(doc(db, getCollectionName(), getDocName("tab-phancong", newId)), { assignmentData: JSON.stringify(dbAssignments) });
                 await setDoc(doc(db, getCollectionName(), getDocName("tab-kiemnhiem", newId)), { excelData: JSON.stringify(dbKiemNhiem) });
                 
@@ -3098,9 +3150,7 @@
                 const overlay = document.getElementById('loading-overlay');
                 if(overlay) overlay.style.display = 'flex';
                 try {
-                    const targetDocName = (currentTabId === 'tab-tohop')
-                        ? currentTabId
-                        : getDocName(currentTabId, currentPeriodId);
+                    const targetDocName = getDocName(currentTabId, currentPeriodId);
                     await setDoc(doc(db, getCollectionName(), targetDocName), { excelData: JSON.stringify(cleanData) });
                     syncMemoryState(currentTabId, cleanData);
                     if (currentTabId === 'tab-kiemnhiem') {
@@ -3108,11 +3158,14 @@
                     } else {
                         renderAdminTable(currentTabId, cleanData);
                     }
-                    if (currentTabId === 'tab-giaovien' && window.getSelectedTargetPeriods && window.propagateTeachersToPeriods) {
-                        const targetPeriodIds = window.getSelectedTargetPeriods('gv');
+                    const tabMeta = window.MULTI_PERIOD_ADMIN_TAB_META ? window.MULTI_PERIOD_ADMIN_TAB_META[currentTabId] : null;
+                    if (tabMeta && window.getSelectedTargetPeriods) {
+                        const targetPeriodIds = window.getSelectedTargetPeriods(tabMeta.prefix);
                         if (targetPeriodIds.length > 0) {
-                            const teacherRows = cleanData.slice(1).filter(r => r && r[0]);
-                            const appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, teacherRows, true);
+                            const dataRows = cleanData.slice(1).filter(r => r && r[0]);
+                            const appliedNames = currentTabId === 'tab-giaovien'
+                                ? await window.propagateTeachersToPeriods(targetPeriodIds, dataRows, true)
+                                : await window.propagateTablePatchesToPeriods(currentTabId, targetPeriodIds, dataRows, true);
                             showToast(`Đã cập nhật từ Excel & áp dụng sang: ${appliedNames.join(', ')}!`);
                         } else {
                             showToast("Đã cập nhật dữ liệu từ Excel!");
@@ -3320,8 +3373,8 @@
                 let docRef = doc(db, getCollectionName(), getDocName(tabId, currentPeriodId));
                 let docSnap = await getDoc(docRef);
 
-                if (!docSnap.exists() && tabId === 'tab-monhoc' && currentPeriodId !== 'default') {
-                    docRef = doc(db, getCollectionName(), "tab-monhoc");
+                if (!docSnap.exists() && (tabId === 'tab-monhoc' || tabId === 'tab-tohop') && currentPeriodId !== 'default') {
+                    docRef = doc(db, getCollectionName(), tabId);
                     docSnap = await getDoc(docRef);
                 }
 
@@ -3332,7 +3385,9 @@
                         data = migrateTeachersDb(data);
                         dbTeachers = data; 
                     }
+                    if(tabId === 'tab-lop') dbClasses = data;
                     if(tabId === 'tab-monhoc') dbSubjects = data;
+                    if(tabId === 'tab-tohop') dbCombos = data;
                 }
                 renderAdminTable(tabId, data);
             } catch (e) { console.error(e); }
@@ -3507,24 +3562,76 @@
             }
         };
 
+        window.MULTI_PERIOD_ADMIN_TAB_META = {
+            'tab-giaovien': {
+                prefix: 'gv',
+                label: 'Giáo viên',
+                defaultHeader: ["Mã GV", "Mã đăng nhập", "Tên giáo viên", "TCM", "Chức vụ", "Tiết chuẩn", "Tiết kiêm nhiệm", "Môn 1", "Môn 2", "Môn 3"]
+            },
+            'tab-monhoc': {
+                prefix: 'monhoc',
+                label: 'Môn học',
+                defaultHeader: ["Mã môn", "Tên môn", "Số tiết/tuần"]
+            },
+            'tab-tohop': {
+                prefix: 'tohop',
+                label: 'Tổ hợp môn',
+                defaultHeader: ["Mã TH môn", "Các môn trong tổ hợp", "Các môn có chuyên đề"]
+            },
+            'tab-lop': {
+                prefix: 'lop',
+                label: 'Lớp học',
+                defaultHeader: ["Lớp", "Mã TH môn", "Mã GVCN"]
+            }
+        };
+
         window.deleteRow = async function(btn) { 
-            window.showConfirm("Xóa Dữ liệu", "Chắc chắn xóa dòng này? Dữ liệu sẽ được cập nhật ngay lập tức.", async () => {
-                const table = btn.closest("table");
-                const tableId = table ? table.id : null;
-                btn.closest("tr").remove(); 
+            const tr = btn.closest("tr");
+            const table = btn.closest("table");
+            const tableId = table ? table.id : null;
+            const tabId = tableId ? tableId.replace('table-', 'tab-') : null;
+            const firstTd = tr ? tr.querySelector("td") : null;
+            const firstInput = firstTd ? firstTd.querySelector('.edit-input, .edit-select') : null;
+            let deletedKey = firstInput
+                ? firstInput.value.trim()
+                : (firstTd ? (firstTd.dataset.val !== undefined ? String(firstTd.dataset.val).trim() : firstTd.innerText.trim()) : "");
+            if (tr && tr.dataset.origRow) {
+                try {
+                    const origVals = JSON.parse(tr.dataset.origRow);
+                    if (Array.isArray(origVals) && origVals[0]) deletedKey = String(origVals[0]).trim();
+                } catch (_) {}
+            }
+
+            const tabMeta = tabId ? window.MULTI_PERIOD_ADMIN_TAB_META[tabId] : null;
+            const targetPeriodIds = (tabMeta && window.getSelectedTargetPeriods)
+                ? window.getSelectedTargetPeriods(tabMeta.prefix)
+                : [];
+            const targetNames = targetPeriodIds
+                .map(pid => {
+                    const p = dbPeriods.find(x => x.id === pid);
+                    return p ? p.name : pid;
+                })
+                .filter(Boolean);
+
+            const confirmMsg = (targetPeriodIds.length > 0 && deletedKey)
+                ? `Chắc chắn xóa ${tabMeta.label} "${deletedKey}"? Dữ liệu sẽ bị xóa ở đợt hiện tại và các đợt đã chọn: ${targetNames.join(', ')}.`
+                : "Chắc chắn xóa dòng này? Dữ liệu sẽ được cập nhật ngay lập tức.";
+
+            window.showConfirm("Xóa Dữ liệu", confirmMsg, async () => {
+                if (tr) tr.remove(); 
                 
                 if (tableId === 'table-admin-sub') {
                     await saveSubAdmins();
                 } else if (tableId === 'table-ttcm-gv') {
                     await saveTtcmGvTab(null);
                 } else if (tableId) {
-                    let tabId = tableId.replace('table-', 'tab-');
-                    await saveCurrentTab(tabId, []);
+                    const deletedKeys = (targetPeriodIds.length > 0 && deletedKey) ? [deletedKey] : [];
+                    await saveCurrentTab(tabId, [], deletedKeys);
                 }
             });
         };
 
-        window.saveCurrentTab = async function(tabId, changedItemsOnly = null) {
+        window.saveCurrentTab = async function(tabId, changedItemsOnly = null, deletedKeys = []) {
             const tableId = "table-" + tabId.split('-')[1];
             const tbl = document.getElementById(tableId);
             if(!tbl) return;
@@ -3564,9 +3671,11 @@
             try {
                 await setDoc(doc(db, getCollectionName(), getDocName(tabId, currentPeriodId)), { excelData: JSON.stringify(dataToSave) });
                 syncMemoryState(tabId, dataToSave);
-                if (tabId === 'tab-giaovien' && window.getSelectedTargetPeriods && window.propagateTeachersToPeriods) {
-                    const targetPeriodIds = window.getSelectedTargetPeriods('gv');
-                    // Gom tất cả giáo viên có sửa trước đó (chưa lưu) + giáo viên vừa bấm Lưu (chỉ mang theo đúng các cột có sửa)
+
+                const tabMeta = window.MULTI_PERIOD_ADMIN_TAB_META ? window.MULTI_PERIOD_ADMIN_TAB_META[tabId] : null;
+                if (tabMeta && window.getSelectedTargetPeriods) {
+                    const targetPeriodIds = window.getSelectedTargetPeriods(tabMeta.prefix);
+                    // Gom tất cả các dòng có sửa trước đó (chưa lưu) + dòng vừa bấm Lưu (chỉ mang theo đúng các cột có sửa)
                     const patchesToPropagate = [];
                     const seenKeys = new Set();
                     const pushUniquePatch = (item) => {
@@ -3576,17 +3685,18 @@
                         if (!row || !row[0]) return;
                         const isNew = !isPlainRow && !!item.isNew;
                         const changedCols = isPlainRow ? null : item.changedCols;
-                        // Bỏ qua nếu là giáo viên cũ nhưng không có cột nào thay đổi
+                        // Bỏ qua nếu là dòng cũ nhưng không có cột nào thay đổi
                         if (!isNew && Array.isArray(changedCols) && changedCols.length === 0) return;
 
-                        const originalMaGv = (!isPlainRow && item.originalMaGv) ? item.originalMaGv : String(row[0]).trim();
-                        const key = originalMaGv.toLowerCase();
+                        const originalKey = (!isPlainRow && item.originalMaGv) ? item.originalMaGv : String(row[0]).trim();
+                        const key = originalKey.toLowerCase();
                         if (!key || seenKeys.has(key)) return;
                         seenKeys.add(key);
                         patchesToPropagate.push({
                             row,
                             changedCols,
-                            originalMaGv,
+                            originalMaGv: originalKey,
+                            originalKey: originalKey,
                             isNew
                         });
                     };
@@ -3595,11 +3705,24 @@
                         changedItemsOnly.forEach(pushUniquePatch);
                     }
 
-                    if (targetPeriodIds.length > 0 && patchesToPropagate.length > 0) {
-                        const appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, patchesToPropagate, true);
-                        showToast(`Đã lưu ${patchesToPropagate.length} Giáo viên (${patchesToPropagate.map(p => p.row[0]).join(', ')}) & áp dụng các cột đã sửa sang: ${appliedNames.join(', ')}!`);
+                    const hasDeletes = Array.isArray(deletedKeys) && deletedKeys.length > 0;
+                    if (targetPeriodIds.length > 0 && hasDeletes && window.propagateTableDeletesToPeriods) {
+                        const appliedDelNames = await window.propagateTableDeletesToPeriods(tabId, targetPeriodIds, deletedKeys);
+                        if (patchesToPropagate.length > 0) {
+                            if (tabId === 'tab-giaovien') {
+                                await window.propagateTeachersToPeriods(targetPeriodIds, patchesToPropagate, true);
+                            } else {
+                                await window.propagateTablePatchesToPeriods(tabId, targetPeriodIds, patchesToPropagate, true);
+                            }
+                        }
+                        showToast(`Đã xóa ${tabMeta.label} (${deletedKeys.join(', ')}) & cập nhật sang: ${appliedDelNames.join(', ')}!`);
+                    } else if (targetPeriodIds.length > 0 && patchesToPropagate.length > 0) {
+                        const appliedNames = tabId === 'tab-giaovien'
+                            ? await window.propagateTeachersToPeriods(targetPeriodIds, patchesToPropagate, true)
+                            : await window.propagateTablePatchesToPeriods(tabId, targetPeriodIds, patchesToPropagate, true);
+                        showToast(`Đã lưu ${patchesToPropagate.length} ${tabMeta.label} (${patchesToPropagate.map(p => p.row[0]).join(', ')}) & áp dụng các cột đã sửa sang: ${appliedNames.join(', ')}!`);
                     } else if (patchesToPropagate.length > 1) {
-                        showToast(`Đã lưu thông tin ${patchesToPropagate.length} Giáo viên (${patchesToPropagate.map(p => p.row[0]).join(', ')})!`);
+                        showToast(`Đã lưu thông tin ${patchesToPropagate.length} ${tabMeta.label} (${patchesToPropagate.map(p => p.row[0]).join(', ')})!`);
                     } else {
                         showToast("Đã lưu dữ liệu bảng thành công!");
                     }
@@ -4413,22 +4536,29 @@
                 let duration = end - start + 1;
                 if(duration <= 0) duration = 0; 
 
-                const [snapGv, snapLop, snapPc, snapMon] = await Promise.all([
+                const [snapGv, snapLop, snapPc, snapMon, snapToHop] = await Promise.all([
                     getDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", p.id))),
                     getDoc(doc(db, getCollectionName(), getDocName("tab-lop", p.id))),
                     getDoc(doc(db, getCollectionName(), getDocName("tab-phancong", p.id))),
-                    getDoc(doc(db, getCollectionName(), getDocName("tab-monhoc", p.id)))
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-monhoc", p.id))),
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-tohop", p.id)))
                 ]);
 
                 let finalSnapMon = snapMon;
                 if (!finalSnapMon.exists() && p.id !== 'default') {
                     finalSnapMon = await getDoc(doc(db, getCollectionName(), "tab-monhoc"));
                 }
+
+                let finalSnapToHop = snapToHop;
+                if (!finalSnapToHop.exists() && p.id !== 'default') {
+                    finalSnapToHop = await getDoc(doc(db, getCollectionName(), "tab-tohop"));
+                }
                 
                 let gvs = snapGv.exists() ? migrateTeachersDb(JSON.parse(snapGv.data().excelData)) : [];
                 let lops = snapLop.exists() ? JSON.parse(snapLop.data().excelData) : [];
                 let pcs = snapPc.exists() ? JSON.parse(snapPc.data().assignmentData || "[]") : [];
                 let periodSubjects = finalSnapMon.exists() ? JSON.parse(finalSnapMon.data().excelData) : [];
+                let periodCombos = finalSnapToHop.exists() ? JSON.parse(finalSnapToHop.data().excelData) : dbCombos;
                 let vkMap = window.summarizeViecKhac(allViecKhac, {
                     startWeek: start,
                     endWeek: Math.max(start, end),
@@ -4451,7 +4581,7 @@
                     let myPcs = pcs.filter(a => a.maGv === maGv);
                     let teachingHours = 0;
                     myPcs.forEach(a => {
-                        let info = window.getClassSubjectInfo(a.lop, a.maMon, lops, dbCombos, periodSubjects);
+                        let info = window.getClassSubjectInfo(a.lop, a.maMon, lops, periodCombos, periodSubjects);
                         teachingHours += info.hours;
                     });
 
@@ -4531,22 +4661,29 @@
                 let duration = end - start + 1;
                 if(duration <= 0) duration = 0; 
 
-                const [snapGv, snapLop, snapPc, snapMon] = await Promise.all([
+                const [snapGv, snapLop, snapPc, snapMon, snapToHop] = await Promise.all([
                     getDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", p.id))),
                     getDoc(doc(db, getCollectionName(), getDocName("tab-lop", p.id))),
                     getDoc(doc(db, getCollectionName(), getDocName("tab-phancong", p.id))),
-                    getDoc(doc(db, getCollectionName(), getDocName("tab-monhoc", p.id)))
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-monhoc", p.id))),
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-tohop", p.id)))
                 ]);
 
                 let finalSnapMon = snapMon;
                 if (!finalSnapMon.exists() && p.id !== 'default') {
                     finalSnapMon = await getDoc(doc(db, getCollectionName(), "tab-monhoc"));
                 }
+
+                let finalSnapToHop = snapToHop;
+                if (!finalSnapToHop.exists() && p.id !== 'default') {
+                    finalSnapToHop = await getDoc(doc(db, getCollectionName(), "tab-tohop"));
+                }
                 
                 let gvs = snapGv.exists() ? migrateTeachersDb(JSON.parse(snapGv.data().excelData)) : [];
                 let lops = snapLop.exists() ? JSON.parse(snapLop.data().excelData) : [];
                 let pcs = snapPc.exists() ? JSON.parse(snapPc.data().assignmentData || "[]") : [];
                 let periodSubjects = finalSnapMon.exists() ? JSON.parse(finalSnapMon.data().excelData) : [];
+                let periodCombos = finalSnapToHop.exists() ? JSON.parse(finalSnapToHop.data().excelData) : dbCombos;
                 let vkMap = window.summarizeViecKhac(allViecKhac, {
                     startWeek: start,
                     endWeek: Math.max(start, end),
@@ -4569,7 +4706,7 @@
                     let myPcs = pcs.filter(a => a.maGv === maGv);
                     let teachingHours = 0;
                     myPcs.forEach(a => {
-                        let info = window.getClassSubjectInfo(a.lop, a.maMon, lops, dbCombos, periodSubjects);
+                        let info = window.getClassSubjectInfo(a.lop, a.maMon, lops, periodCombos, periodSubjects);
                         teachingHours += info.hours;
                     });
 
@@ -4866,7 +5003,7 @@
         };
 
         window.renderAllTargetPeriodBoxes = function() {
-            ['admin-pc', 'gv', 'ttcm-gv', 'ttcm-pc', 'modal-gv'].forEach(prefix => {
+            ['admin-pc', 'gv', 'monhoc', 'tohop', 'lop', 'ttcm-gv', 'ttcm-pc', 'modal-gv'].forEach(prefix => {
                 window.renderTargetPeriodsBox(prefix);
             });
         };
@@ -4965,6 +5102,107 @@
 
                 await setDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", pid)), {
                     excelData: JSON.stringify(targetTable)
+                });
+                if (pObj) appliedNames.push(pObj.name);
+            }
+            return appliedNames;
+        };
+
+        window.propagateTablePatchesToPeriods = async function(tabId, targetPeriodIds, patchItems, overwriteExisting = true) {
+            const tabMeta = window.MULTI_PERIOD_ADMIN_TAB_META ? window.MULTI_PERIOD_ADMIN_TAB_META[tabId] : null;
+            const defaultHeader = tabMeta ? tabMeta.defaultHeader : ["Mã", "Thông tin 1", "Thông tin 2"];
+            const appliedNames = [];
+            for (const pid of targetPeriodIds) {
+                if (!pid || pid === currentPeriodId) continue;
+                const pObj = dbPeriods.find(x => x.id === pid);
+                let snap = await getDoc(doc(db, getCollectionName(), getDocName(tabId, pid)));
+                if (!snap.exists() && (tabId === 'tab-monhoc' || tabId === 'tab-tohop') && pid !== 'default') {
+                    snap = await getDoc(doc(db, getCollectionName(), tabId));
+                }
+                let targetTable = snap.exists() ? JSON.parse(snap.data().excelData || "[]") : [defaultHeader];
+                if (!Array.isArray(targetTable) || targetTable.length === 0) targetTable = [defaultHeader];
+
+                patchItems.forEach(item => {
+                    const isPatchObj = item && !Array.isArray(item) && Array.isArray(item.row);
+                    const row = isPatchObj ? item.row : item;
+                    const changedCols = isPatchObj ? item.changedCols : null;
+                    if (!row || !row[0]) return;
+                    const newKey = String(row[0]).trim();
+                    if (!newKey) return;
+                    const origKey = (isPatchObj && (item.originalKey || item.originalMaGv))
+                        ? String(item.originalKey || item.originalMaGv).trim()
+                        : newKey;
+
+                    let existingIdx = -1;
+                    for (let i = 1; i < targetTable.length; i++) {
+                        if (targetTable[i] && String(targetTable[i][0] ?? "").trim().toLowerCase() === origKey.toLowerCase()) {
+                            existingIdx = i;
+                            break;
+                        }
+                    }
+                    if (existingIdx === -1 && origKey.toLowerCase() !== newKey.toLowerCase()) {
+                        for (let i = 1; i < targetTable.length; i++) {
+                            if (targetTable[i] && String(targetTable[i][0] ?? "").trim().toLowerCase() === newKey.toLowerCase()) {
+                                existingIdx = i;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (existingIdx === -1) {
+                        targetTable.push([...row]);
+                    } else if (overwriteExisting) {
+                        if (Array.isArray(changedCols)) {
+                            if (changedCols.length === 0) return;
+                            const mergedRow = [...targetTable[existingIdx]];
+                            const targetLen = Math.max(mergedRow.length, row.length, defaultHeader.length);
+                            while (mergedRow.length < targetLen) mergedRow.push("");
+                            changedCols.forEach(colIdx => {
+                                if (colIdx >= 0 && colIdx < targetLen) {
+                                    mergedRow[colIdx] = row[colIdx] !== undefined ? row[colIdx] : "";
+                                }
+                            });
+                            targetTable[existingIdx] = mergedRow;
+                        } else {
+                            targetTable[existingIdx] = [...row];
+                        }
+                    }
+                });
+
+                await setDoc(doc(db, getCollectionName(), getDocName(tabId, pid)), {
+                    excelData: JSON.stringify(targetTable)
+                });
+                if (pObj) appliedNames.push(pObj.name);
+            }
+            return appliedNames;
+        };
+
+        window.propagateTableDeletesToPeriods = async function(tabId, targetPeriodIds, keysToDelete) {
+            const removeSet = new Set(
+                (keysToDelete || []).map(k => String(k ?? "").trim().toLowerCase()).filter(Boolean)
+            );
+            if (removeSet.size === 0) return [];
+            const appliedNames = [];
+            for (const pid of targetPeriodIds) {
+                if (!pid || pid === currentPeriodId) continue;
+                const pObj = dbPeriods.find(x => x.id === pid);
+                let snap = await getDoc(doc(db, getCollectionName(), getDocName(tabId, pid)));
+                if (!snap.exists() && (tabId === 'tab-monhoc' || tabId === 'tab-tohop') && pid !== 'default') {
+                    snap = await getDoc(doc(db, getCollectionName(), tabId));
+                }
+                if (!snap.exists()) continue;
+                let targetTable = JSON.parse(snap.data().excelData || "[]");
+                if (!Array.isArray(targetTable) || targetTable.length === 0) continue;
+                if (tabId === 'tab-giaovien') targetTable = migrateTeachersDb(targetTable);
+
+                const filtered = targetTable.filter((row, idx) => {
+                    if (idx === 0) return true;
+                    const key = String(row?.[0] ?? "").trim().toLowerCase();
+                    return !removeSet.has(key);
+                });
+
+                await setDoc(doc(db, getCollectionName(), getDocName(tabId, pid)), {
+                    excelData: JSON.stringify(filtered)
                 });
                 if (pObj) appliedNames.push(pObj.name);
             }
@@ -5211,10 +5449,11 @@
 
             for (const p of sortedPeriods) {
                 const pid = p.id;
-                const [snapGv, snapLop, snapMon, snapPc, snapKn, snapTkbS, snapTkbC, snapDx] = await Promise.all([
+                const [snapGv, snapLop, snapMon, snapToHop, snapPc, snapKn, snapTkbS, snapTkbC, snapDx] = await Promise.all([
                     getDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", pid))),
                     getDoc(doc(db, getCollectionName(), getDocName("tab-lop", pid))),
                     getDoc(doc(db, getCollectionName(), getDocName("tab-monhoc", pid))),
+                    getDoc(doc(db, getCollectionName(), getDocName("tab-tohop", pid))),
                     getDoc(doc(db, getCollectionName(), getDocName("tab-phancong", pid))),
                     getDoc(doc(db, getCollectionName(), getDocName("tab-kiemnhiem", pid))),
                     getDoc(doc(db, getCollectionName(), getDocName("tab-tkbsang", pid))),
@@ -5222,10 +5461,20 @@
                     getDoc(doc(db, getCollectionName(), getDocName("tab-dexuat", pid)))
                 ]);
 
+                let finalSnapMon = snapMon;
+                if (!finalSnapMon.exists() && pid !== 'default') {
+                    finalSnapMon = await getDoc(doc(db, getCollectionName(), "tab-monhoc"));
+                }
+                let finalSnapToHop = snapToHop;
+                if (!finalSnapToHop.exists() && pid !== 'default') {
+                    finalSnapToHop = await getDoc(doc(db, getCollectionName(), "tab-tohop"));
+                }
+
                 periodsData[pid] = {
                     teachers: snapGv.exists() ? migrateTeachersDb(JSON.parse(snapGv.data().excelData || "[]")) : [],
                     classes: snapLop.exists() ? JSON.parse(snapLop.data().excelData || "[]") : [],
-                    subjects: snapMon.exists() ? JSON.parse(snapMon.data().excelData || "[]") : [],
+                    subjects: finalSnapMon.exists() ? JSON.parse(finalSnapMon.data().excelData || "[]") : [],
+                    combos: finalSnapToHop.exists() ? JSON.parse(finalSnapToHop.data().excelData || "[]") : [],
                     assignments: snapPc.exists() ? JSON.parse(snapPc.data().assignmentData || "[]") : [],
                     kiemNhiem: snapKn.exists() ? JSON.parse(snapKn.data().excelData || "[]") : [],
                     tkbSang: snapTkbS.exists() ? JSON.parse(snapTkbS.data().excelData || "[]") : [],
@@ -5527,6 +5776,15 @@
                     if (Array.isArray(pData.subjects)) {
                         await setDoc(doc(db, getCollectionName(), getDocName("tab-monhoc", pid)), {
                             excelData: JSON.stringify(pData.subjects)
+                        });
+                    }
+                    if (Array.isArray(pData.combos) && pData.combos.length > 0) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-tohop", pid)), {
+                            excelData: JSON.stringify(pData.combos)
+                        });
+                    } else if (Array.isArray(payload.combos) && payload.combos.length > 0) {
+                        await setDoc(doc(db, getCollectionName(), getDocName("tab-tohop", pid)), {
+                            excelData: JSON.stringify(payload.combos)
                         });
                     }
                     if (Array.isArray(pData.assignments)) {
