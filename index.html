@@ -623,7 +623,7 @@
                         <!-- Chế độ áp dụng khi thêm / cập nhật Giáo viên cho các đợt sau -->
                         <div class="multi-period-panel admin-action lock-hidden" id="gv-multi-period-panel">
                             <div class="multi-period-header">
-                                <div class="multi-period-title">📌 Chế độ áp dụng khi thêm / sửa Giáo viên <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ áp dụng cho Giáo viên vừa thêm mới hoặc chỉnh sửa ở đợt này)</span>:</div>
+                                <div class="multi-period-title">📌 Chế độ áp dụng khi thêm / sửa Giáo viên <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ lưu đè các cột thông tin có sửa của các Giáo viên vừa chỉnh sửa; GV mới thêm sẽ được chèn đầy đủ)</span>:</div>
                             </div>
                             <div class="multi-period-modes">
                                 <label><input type="radio" name="gv-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('gv')"> Chỉ đợt hiện tại</label>
@@ -747,7 +747,7 @@
                         <!-- Chế độ áp dụng khi cập nhật Giáo viên trong Tổ (TTCM) -->
                         <div class="multi-period-panel ttcm-action lock-hidden" id="ttcm-gv-multi-period-panel">
                             <div class="multi-period-header">
-                                <div class="multi-period-title">📌 Chế độ áp dụng khi cập nhật thông tin / môn dạy GV trong Tổ <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ áp dụng cho Giáo viên vừa chỉnh sửa)</span>:</div>
+                                <div class="multi-period-title">📌 Chế độ áp dụng khi cập nhật thông tin / môn dạy GV trong Tổ <span style="font-weight:500; font-size:12.5px; color:var(--text-muted);">(Chỉ lưu đè các cột thông tin có sửa của các Giáo viên vừa chỉnh sửa)</span>:</div>
                             </div>
                             <div class="multi-period-modes">
                                 <label><input type="radio" name="ttcm-gv-apply-mode" value="current" checked onchange="renderTargetPeriodsBox('ttcm-gv')"> Chỉ đợt hiện tại</label>
@@ -3347,6 +3347,7 @@
             
             if(tbody.querySelector("td[colspan]")) tbody.innerHTML = "";
             const tr = document.createElement("tr");
+            tr.dataset.isNewRow = "1";
             const headers = tbl.querySelectorAll("th");
             const colCount = headers ? headers.length - 1 : 0;
             for(let i=0; i<colCount; i++) {
@@ -3378,7 +3379,34 @@
             return optionsHtml;
         }
 
+        function getChangedTeacherColumns(origVals, currVals, columnMap = null) {
+            const changed = [];
+            if (!Array.isArray(origVals)) {
+                for (let i = 0; i < currVals.length; i++) {
+                    changed.push(columnMap ? (columnMap[i] ?? i) : i);
+                }
+                return changed;
+            }
+            const maxLen = Math.max(origVals.length, currVals.length);
+            for (let i = 0; i < maxLen; i++) {
+                if (String(origVals[i] ?? "").trim() !== String(currVals[i] ?? "").trim()) {
+                    changed.push(columnMap ? (columnMap[i] ?? i) : i);
+                }
+            }
+            return changed;
+        }
+
+        function hasTeacherRowChanged(origVals, currVals) {
+            return getChangedTeacherColumns(origVals, currVals).length > 0;
+        }
+
         function activateEditMode(tds, tableId) {
+            const tr = tds[0] ? tds[0].closest("tr") : null;
+            if (tr && !tr.dataset.origRow) {
+                const origVals = Array.from(tds).map(td => td.dataset.val !== undefined ? td.dataset.val : td.innerText.trim());
+                tr.dataset.origRow = JSON.stringify(origVals);
+            }
+
             tds.forEach((td, index) => {
                 let isSubjectCol = false;
                 if (tableId === 'table-giaovien' && (index === 7 || index === 8 || index === 9)) isSubjectCol = true;
@@ -3401,6 +3429,58 @@
             if (firstInput) firstInput.focus();
         }
 
+        function commitEditingRow(btn, explicitTableId = null) {
+            const tr = btn.closest("tr");
+            const table = tr ? tr.closest("table") : null;
+            const tableId = explicitTableId || (table ? table.id : null);
+            const tds = tr ? tr.querySelectorAll("td:not(:last-child)") : [];
+            let editedRowValues = [];
+
+            tds.forEach((td, index) => {
+                let input = td.querySelector('.edit-input, .edit-select');
+                if (input) {
+                    let newVal = input.value.trim();
+                    td.dataset.val = newVal;
+                    
+                    let isNameColAdmin = (tableId === 'table-giaovien' && index === 2);
+                    let isNameColTtcm = (tableId === 'table-ttcm-gv' && index === 1); 
+                    
+                    if (isNameColAdmin || isNameColTtcm) {
+                        let maGv = tds[0].dataset.val !== undefined ? tds[0].dataset.val : tds[0].innerText.trim();
+                        let homeroom = dbClasses.find(c => c && c[2] === maGv);
+                        if (homeroom) td.innerHTML = `<span style="font-weight:600; color:var(--dark);">${newVal}</span> <span style="color:var(--danger); font-size:12px; font-weight:700; background:var(--danger-light); padding:2px 6px; border-radius:4px;">(${homeroom[0]})</span>`;
+                        else td.innerHTML = `<span style="font-weight:600; color:var(--dark);">${newVal}</span>`;
+                    } else {
+                        td.innerText = newVal;
+                    }
+                }
+                let cellVal = td.dataset.val !== undefined ? td.dataset.val : td.innerText.trim();
+                editedRowValues.push(cellVal);
+                td.classList.remove('editing');
+            });
+
+            btn.innerText = "Sửa";
+            btn.classList.replace('btn-success', 'btn-edit');
+
+            const isNew = !!(tr && tr.dataset.isNewRow === "1");
+            let origVals = null;
+            if (tr && tr.dataset.origRow) {
+                try { origVals = JSON.parse(tr.dataset.origRow); } catch (_) { origVals = null; }
+            }
+            const columnMap = tableId === 'table-ttcm-gv' ? [0, 2, 3, 4, 5, 6, 7, 8, 9] : null;
+            const changedCols = isNew ? null : getChangedTeacherColumns(origVals, editedRowValues, columnMap);
+            const originalMaGv = (Array.isArray(origVals) && origVals[0] !== undefined && String(origVals[0]).trim() !== "")
+                ? String(origVals[0]).trim()
+                : String(editedRowValues[0] || "").trim();
+            const wasModified = isNew || !Array.isArray(changedCols) || changedCols.length > 0;
+            if (tr) {
+                delete tr.dataset.origRow;
+                delete tr.dataset.isNewRow;
+            }
+
+            return { tr, tableId, rowValues: editedRowValues, changedCols, originalMaGv, wasModified, isNew };
+        }
+
         window.editRow = async function(btn, explicitTableId = null, skipAutoSave = false) {
             const tr = btn.closest("tr");
             const table = tr.closest("table");
@@ -3409,40 +3489,17 @@
             const isEditing = btn.innerText === "Lưu"; 
             
             if(isEditing) {
-                let editedRowValues = [];
-                tds.forEach((td, index) => {
-                    let input = td.querySelector('.edit-input, .edit-select');
-                    if (input) {
-                        let newVal = input.value.trim();
-                        td.dataset.val = newVal;
-                        
-                        let isNameColAdmin = (tableId === 'table-giaovien' && index === 2);
-                        let isNameColTtcm = (tableId === 'table-ttcm-gv' && index === 1); 
-                        
-                        if (isNameColAdmin || isNameColTtcm) {
-                            let maGv = tds[0].dataset.val !== undefined ? tds[0].dataset.val : tds[0].innerText.trim();
-                            let homeroom = dbClasses.find(c => c && c[2] === maGv);
-                            if (homeroom) td.innerHTML = `<span style="font-weight:600; color:var(--dark);">${newVal}</span> <span style="color:var(--danger); font-size:12px; font-weight:700; background:var(--danger-light); padding:2px 6px; border-radius:4px;">(${homeroom[0]})</span>`;
-                            else td.innerHTML = `<span style="font-weight:600; color:var(--dark);">${newVal}</span>`;
-                        } else {
-                            td.innerText = newVal;
-                        }
-                    }
-                    let cellVal = td.dataset.val !== undefined ? td.dataset.val : td.innerText.trim();
-                    editedRowValues.push(cellVal);
-                    td.classList.remove('editing');
-                });
-                btn.innerText = "Sửa";
-                btn.classList.replace('btn-success', 'btn-edit');
+                const committed = commitEditingRow(btn, tableId);
 
                 if (!skipAutoSave) {
                     if (tableId === 'table-ttcm-gv') {
-                        await saveTtcmGvTab(tr);
+                        await saveTtcmGvTab(committed);
                     } else if (tableId) {
                         let tabId = tableId.replace('table-', 'tab-');
-                        await saveCurrentTab(tabId, [editedRowValues]);
+                        await saveCurrentTab(tabId, [committed]);
                     }
                 }
+                return committed;
             } else {
                 if(tableId) activateEditMode(tds, tableId);
                 btn.innerText = "Lưu";
@@ -3467,13 +3524,20 @@
             });
         };
 
-        window.saveCurrentTab = async function(tabId, changedRowsOnly = null) {
+        window.saveCurrentTab = async function(tabId, changedItemsOnly = null) {
             const tableId = "table-" + tabId.split('-')[1];
             const tbl = document.getElementById(tableId);
             if(!tbl) return;
             
+            // Lưu và gom tất cả các dòng đang mở chế độ sửa mà chưa bấm Lưu trước đó (kèm danh sách cột đã sửa)
+            const otherModifiedItems = [];
             tbl.querySelectorAll(".btn-success").forEach(b => { 
-                if(b.innerText==="Lưu") window.editRow(b, tableId, true); 
+                if(b.innerText==="Lưu") {
+                    const committed = commitEditingRow(b, tableId);
+                    if (committed && (committed.wasModified || committed.isNew) && committed.rowValues && committed.rowValues[0]) {
+                        otherModifiedItems.push(committed);
+                    }
+                }
             });
 
             const rows = tbl.querySelectorAll("tr");
@@ -3502,13 +3566,40 @@
                 syncMemoryState(tabId, dataToSave);
                 if (tabId === 'tab-giaovien' && window.getSelectedTargetPeriods && window.propagateTeachersToPeriods) {
                     const targetPeriodIds = window.getSelectedTargetPeriods('gv');
-                    // Chỉ áp dụng những dòng giáo viên vừa thêm/thay đổi ở đợt hiện tại
-                    const rowsToPropagate = Array.isArray(changedRowsOnly)
-                        ? changedRowsOnly.filter(r => r && r[0])
-                        : [];
-                    if (targetPeriodIds.length > 0 && rowsToPropagate.length > 0) {
-                        const appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, rowsToPropagate, true);
-                        showToast(`Đã lưu Giáo viên (${rowsToPropagate.map(r => r[0]).join(', ')}) & áp dụng sang: ${appliedNames.join(', ')}!`);
+                    // Gom tất cả giáo viên có sửa trước đó (chưa lưu) + giáo viên vừa bấm Lưu (chỉ mang theo đúng các cột có sửa)
+                    const patchesToPropagate = [];
+                    const seenKeys = new Set();
+                    const pushUniquePatch = (item) => {
+                        if (!item) return;
+                        const isPlainRow = Array.isArray(item);
+                        const row = isPlainRow ? item : item.rowValues;
+                        if (!row || !row[0]) return;
+                        const isNew = !isPlainRow && !!item.isNew;
+                        const changedCols = isPlainRow ? null : item.changedCols;
+                        // Bỏ qua nếu là giáo viên cũ nhưng không có cột nào thay đổi
+                        if (!isNew && Array.isArray(changedCols) && changedCols.length === 0) return;
+
+                        const originalMaGv = (!isPlainRow && item.originalMaGv) ? item.originalMaGv : String(row[0]).trim();
+                        const key = originalMaGv.toLowerCase();
+                        if (!key || seenKeys.has(key)) return;
+                        seenKeys.add(key);
+                        patchesToPropagate.push({
+                            row,
+                            changedCols,
+                            originalMaGv,
+                            isNew
+                        });
+                    };
+                    otherModifiedItems.forEach(pushUniquePatch);
+                    if (Array.isArray(changedItemsOnly)) {
+                        changedItemsOnly.forEach(pushUniquePatch);
+                    }
+
+                    if (targetPeriodIds.length > 0 && patchesToPropagate.length > 0) {
+                        const appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, patchesToPropagate, true);
+                        showToast(`Đã lưu ${patchesToPropagate.length} Giáo viên (${patchesToPropagate.map(p => p.row[0]).join(', ')}) & áp dụng các cột đã sửa sang: ${appliedNames.join(', ')}!`);
+                    } else if (patchesToPropagate.length > 1) {
+                        showToast(`Đã lưu thông tin ${patchesToPropagate.length} Giáo viên (${patchesToPropagate.map(p => p.row[0]).join(', ')})!`);
                     } else {
                         showToast("Đã lưu dữ liệu bảng thành công!");
                     }
@@ -3850,11 +3941,29 @@
             }
         }
 
-        window.saveTtcmGvTab = async function(editedTr = null) {
+        window.saveTtcmGvTab = async function(editedInput = null) {
             const tbl = document.getElementById("table-ttcm-gv");
             if(!tbl) return;
+
+            // Gom cả dòng vừa bấm Lưu lẫn tất cả các dòng đang mở sửa có thay đổi trước đó (kèm đúng các cột đã sửa)
+            const modifiedTrMap = new Map();
+            if (editedInput) {
+                if (editedInput.tr) {
+                    if (editedInput.wasModified || editedInput.isNew) {
+                        modifiedTrMap.set(editedInput.tr, editedInput);
+                    }
+                } else {
+                    modifiedTrMap.set(editedInput, { tr: editedInput, changedCols: null, isNew: false });
+                }
+            }
+
             tbl.querySelectorAll(".btn-success").forEach(b => { 
-                if(b.innerText==="Lưu") window.editRow(b, 'table-ttcm-gv', true); 
+                if(b.innerText==="Lưu") {
+                    const committed = commitEditingRow(b, 'table-ttcm-gv');
+                    if (committed && (committed.wasModified || committed.isNew) && committed.tr) {
+                        modifiedTrMap.set(committed.tr, committed);
+                    }
+                }
             });
 
             const rows = tbl.querySelectorAll("tbody tr");
@@ -3876,22 +3985,34 @@
                 const docSnap = await getDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", currentPeriodId)));
                 if (docSnap.exists()) {
                     let latestDb = JSON.parse(docSnap.data().excelData);
-                    let updatedTeacherRows = [];
+                    let updatedTeacherPatches = [];
                     rows.forEach(tr => {
+                        if(!tr.dataset.index) return;
                         const idx = parseInt(tr.dataset.index);
                         for(let j=0; j < mappedIndices.length; j++) {
                             if(latestDb[idx]) latestDb[idx][mappedIndices[j]] = dbTeachers[idx][mappedIndices[j]];
                         }
-                        if(editedTr && tr === editedTr && latestDb[idx]) {
-                            updatedTeacherRows.push(latestDb[idx]);
+                        if(modifiedTrMap.has(tr) && latestDb[idx]) {
+                            const info = modifiedTrMap.get(tr);
+                            const changedCols = info.changedCols;
+                            if (info.isNew || !Array.isArray(changedCols) || changedCols.length > 0) {
+                                updatedTeacherPatches.push({
+                                    row: latestDb[idx],
+                                    changedCols: info.isNew ? null : changedCols,
+                                    originalMaGv: info.originalMaGv || String(latestDb[idx][0] || "").trim(),
+                                    isNew: !!info.isNew
+                                });
+                            }
                         }
                     });
                     await setDoc(doc(db, getCollectionName(), getDocName("tab-giaovien", currentPeriodId)), { excelData: JSON.stringify(latestDb) });
                     dbTeachers = latestDb;
                     const targetPeriodIds = window.getSelectedTargetPeriods ? window.getSelectedTargetPeriods('ttcm-gv') : [];
-                    if (targetPeriodIds.length > 0 && updatedTeacherRows.length > 0 && window.propagateTeachersToPeriods) {
-                        const appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, updatedTeacherRows, true);
-                        showToast(`Đã lưu thông tin Giáo viên (${updatedTeacherRows.map(r => r[0]).join(', ')}) & áp dụng sang: ${appliedNames.join(', ')}!`);
+                    if (targetPeriodIds.length > 0 && updatedTeacherPatches.length > 0 && window.propagateTeachersToPeriods) {
+                        const appliedNames = await window.propagateTeachersToPeriods(targetPeriodIds, updatedTeacherPatches, true);
+                        showToast(`Đã lưu ${updatedTeacherPatches.length} Giáo viên (${updatedTeacherPatches.map(p => p.row[0]).join(', ')}) & áp dụng các cột đã sửa sang: ${appliedNames.join(', ')}!`);
+                    } else if (updatedTeacherPatches.length > 1) {
+                        showToast(`Đã lưu thông tin ${updatedTeacherPatches.length} Giáo viên (${updatedTeacherPatches.map(p => p.row[0]).join(', ')})!`);
                     } else {
                         showToast("Đã lưu thông tin Giáo viên!");
                     }
@@ -4779,7 +4900,7 @@
             return ids;
         };
 
-        window.propagateTeachersToPeriods = async function(targetPeriodIds, teacherRows, overwriteExisting = true) {
+        window.propagateTeachersToPeriods = async function(targetPeriodIds, teacherItems, overwriteExisting = true) {
             const defaultHeader = ["Mã GV", "Mã đăng nhập", "Tên giáo viên", "TCM", "Chức vụ", "Tiết chuẩn", "Tiết kiêm nhiệm", "Môn 1", "Môn 2", "Môn 3"];
             const appliedNames = [];
             for (const pid of targetPeriodIds) {
@@ -4789,27 +4910,56 @@
                 let targetTable = snap.exists() ? migrateTeachersDb(JSON.parse(snap.data().excelData)) : [defaultHeader];
                 if (!targetTable || targetTable.length === 0) targetTable = [defaultHeader];
 
-                teacherRows.forEach(row => {
+                teacherItems.forEach(item => {
+                    const isPatchObj = item && !Array.isArray(item) && Array.isArray(item.row);
+                    const row = isPatchObj ? item.row : item;
+                    const changedCols = isPatchObj ? item.changedCols : null;
                     if (!row || !row[0]) return;
-                    const maGv = String(row[0]).trim();
-                    if (!maGv) return;
+                    const newMaGv = String(row[0]).trim();
+                    if (!newMaGv) return;
+                    const origMaGv = (isPatchObj && item.originalMaGv) ? String(item.originalMaGv).trim() : newMaGv;
+
                     let existingIdx = -1;
                     for (let i = 1; i < targetTable.length; i++) {
-                        if (targetTable[i] && String(targetTable[i][0]).trim().toLowerCase() === maGv.toLowerCase()) {
+                        if (targetTable[i] && String(targetTable[i][0]).trim().toLowerCase() === origMaGv.toLowerCase()) {
                             existingIdx = i;
                             break;
                         }
                     }
+                    if (existingIdx === -1 && origMaGv.toLowerCase() !== newMaGv.toLowerCase()) {
+                        for (let i = 1; i < targetTable.length; i++) {
+                            if (targetTable[i] && String(targetTable[i][0]).trim().toLowerCase() === newMaGv.toLowerCase()) {
+                                existingIdx = i;
+                                break;
+                            }
+                        }
+                    }
+
                     if (existingIdx === -1) {
                         targetTable.push([...row]);
                     } else if (overwriteExisting) {
-                        // Giữ nguyên số Tiết kiêm nhiệm (cột 6) riêng của đợt đích nếu đợt đích đã có dữ liệu kiêm nhiệm
-                        const prevKn = targetTable[existingIdx][6];
-                        const mergedRow = [...row];
-                        if (prevKn !== undefined && prevKn !== null && String(prevKn).trim() !== "") {
-                            mergedRow[6] = prevKn;
+                        if (Array.isArray(changedCols)) {
+                            // Chỉ lưu đè đúng các cột thông tin có sửa, giữ nguyên mọi cột khác đang có ở đợt đích
+                            if (changedCols.length === 0) return;
+                            const mergedRow = [...targetTable[existingIdx]];
+                            const targetLen = Math.max(mergedRow.length, row.length, defaultHeader.length);
+                            while (mergedRow.length < targetLen) mergedRow.push("");
+                            changedCols.forEach(colIdx => {
+                                if (colIdx >= 0 && colIdx < targetLen) {
+                                    mergedRow[colIdx] = row[colIdx] !== undefined ? row[colIdx] : "";
+                                }
+                            });
+                            targetTable[existingIdx] = mergedRow;
+                        } else {
+                            // Đồng bộ toàn dòng (khi import Excel hoặc đồng bộ toàn bộ danh sách)
+                            const prevKn = targetTable[existingIdx][6];
+                            const mergedRow = [...row];
+                            const newKnStr = mergedRow[6] !== undefined && mergedRow[6] !== null ? String(mergedRow[6]).trim() : "";
+                            if (prevKn !== undefined && prevKn !== null && String(prevKn).trim() !== "" && (newKnStr === "" || newKnStr === "0")) {
+                                mergedRow[6] = prevKn;
+                            }
+                            targetTable[existingIdx] = mergedRow;
                         }
-                        targetTable[existingIdx] = mergedRow;
                     }
                 });
 
