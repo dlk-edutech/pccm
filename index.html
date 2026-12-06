@@ -1109,6 +1109,26 @@
         </div>
     </div>
 
+    <div id="edit-period-modal" class="modal-overlay">
+        <div class="modal-box" style="max-width: 500px;">
+            <h3 style="margin-top:0; color:var(--dark);">✏️ Chỉnh sửa Tuần bắt đầu</h3>
+            <input type="hidden" id="edit-period-id" value="">
+            <div id="edit-period-current-info" style="font-size:13px; color:var(--primary); background:var(--primary-light); padding:10px 12px; border-radius:8px; margin-bottom:16px; text-align:left; font-weight:600;"></div>
+
+            <div style="text-align: left; margin-bottom: 16px;">
+                <label for="edit-period-week" style="font-size: 13px; font-weight: 600; color:var(--text-main);">Tuần bắt đầu mới (1 - 35)</label>
+                <input type="number" id="edit-period-week" min="1" max="35" step="1" value="" placeholder="Nhập tuần từ 1 đến 35" oninput="previewEditPeriodImpact()" style="width:100%; box-sizing:border-box; padding:10px 14px; border:1px solid var(--border); border-radius:8px; margin-top:8px; outline:none; font-size:14px; font-weight:600;">
+            </div>
+
+            <div id="edit-period-preview" style="text-align:left; font-size:13px; background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-bottom:20px; max-height:220px; overflow-y:auto;"></div>
+
+            <div style="display:flex; gap:12px;">
+                <button class="btn btn-outline" style="flex:1;" onclick="closeEditPeriodModal()">Hủy</button>
+                <button id="btn-confirm-edit-period" class="btn btn-primary" style="flex:1;" onclick="submitEditPeriod()">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+
     <div id="add-kn-col-modal" class="modal-overlay">
         <div class="modal-box">
             <h3 style="margin-top:0; color:var(--dark);">Thêm Nhiệm vụ mới</h3>
@@ -1934,43 +1954,226 @@
             dbProposals = snapDeXuat.exists() ? JSON.parse(snapDeXuat.data().data || "[]") : [];
         }
 
+        function computePeriodScheduleList(periodsList, maxWeeks = 35) {
+            const sorted = [...(periodsList || [])]
+                .map(p => ({ ...p, startWeek: parseInt(p.startWeek, 10) || 1 }))
+                .sort((a, b) => a.startWeek - b.startWeek);
+            return sorted.map((p, idx) => {
+                const startWeek = p.startWeek;
+                const endWeek = idx < sorted.length - 1 ? sorted[idx + 1].startWeek - 1 : maxWeeks;
+                const duration = Math.max(0, endWeek - startWeek + 1);
+                return {
+                    ...p,
+                    name: "Đợt " + (idx + 1),
+                    startWeek,
+                    endWeek,
+                    duration
+                };
+            });
+        }
+
+        function evaluatePeriodStartWeekChange(periodsList, pid, rawWeekInput, maxWeeks = 35) {
+            const beforeSchedule = computePeriodScheduleList(periodsList, maxWeeks);
+            const target = beforeSchedule.find(p => p.id === pid);
+            if (!target) {
+                return { ok: false, error: "Không tìm thấy đợt phân công cần chỉnh sửa!", periods: periodsList, schedule: beforeSchedule, changes: [] };
+            }
+            if (target.isLocked) {
+                return { ok: false, error: "Đợt này đang bị khóa! Vui lòng mở khóa trước khi chỉnh sửa tuần bắt đầu.", periods: periodsList, schedule: beforeSchedule, changes: [] };
+            }
+            const trimmed = String(rawWeekInput ?? "").trim();
+            if (!trimmed || !/^\d+$/.test(trimmed)) {
+                return { ok: false, error: `Vui lòng nhập Tuần bắt đầu là số nguyên hợp lệ (1 - ${maxWeeks})!`, periods: periodsList, schedule: beforeSchedule, changes: [] };
+            }
+            const newWeek = parseInt(trimmed, 10);
+            if (isNaN(newWeek) || newWeek < 1 || newWeek > maxWeeks) {
+                return { ok: false, error: `Vui lòng nhập Tuần bắt đầu từ 1 đến ${maxWeeks}!`, periods: periodsList, schedule: beforeSchedule, changes: [] };
+            }
+            if (newWeek === target.startWeek) {
+                return { ok: false, unchanged: true, error: `Tuần bắt đầu mới đang trùng với tuần hiện tại (Tuần ${target.startWeek}).`, periods: periodsList, schedule: beforeSchedule, changes: [] };
+            }
+            const duplicate = beforeSchedule.find(p => p.id !== pid && p.startWeek === newWeek);
+            if (duplicate) {
+                return { ok: false, error: `Tuần ${newWeek} đã được sử dụng làm tuần bắt đầu của ${duplicate.name}!`, periods: periodsList, schedule: beforeSchedule, changes: [] };
+            }
+
+            const nextRaw = beforeSchedule.map(p => ({
+                id: p.id,
+                name: p.name,
+                startWeek: p.id === pid ? newWeek : p.startWeek,
+                isLocked: !!p.isLocked
+            }));
+            const afterSchedule = computePeriodScheduleList(nextRaw, maxWeeks);
+            const beforeById = new Map(beforeSchedule.map(p => [p.id, p]));
+            const changes = [];
+            afterSchedule.forEach(afterItem => {
+                const beforeItem = beforeById.get(afterItem.id);
+                if (!beforeItem) return;
+                if (
+                    beforeItem.name !== afterItem.name ||
+                    beforeItem.startWeek !== afterItem.startWeek ||
+                    beforeItem.endWeek !== afterItem.endWeek ||
+                    beforeItem.duration !== afterItem.duration
+                ) {
+                    changes.push({
+                        id: afterItem.id,
+                        oldName: beforeItem.name,
+                        newName: afterItem.name,
+                        oldStartWeek: beforeItem.startWeek,
+                        newStartWeek: afterItem.startWeek,
+                        oldEndWeek: beforeItem.endWeek,
+                        newEndWeek: afterItem.endWeek,
+                        oldDuration: beforeItem.duration,
+                        newDuration: afterItem.duration
+                    });
+                }
+            });
+
+            const updatedPeriods = afterSchedule.map(p => ({
+                id: p.id,
+                name: p.name,
+                startWeek: p.startWeek,
+                isLocked: !!p.isLocked
+            }));
+            return { ok: true, periods: updatedPeriods, schedule: afterSchedule, changes };
+        }
+
         function renderPeriodsTable() {
             const tbl = document.getElementById("table-periods");
             if(!tbl) return;
             const tbody = tbl.querySelector("tbody");
             if(!tbody) return;
             tbody.innerHTML = "";
+
+            const schedule = computePeriodScheduleList(dbPeriods);
+            dbPeriods = schedule.map(p => ({
+                id: p.id,
+                name: p.name,
+                startWeek: p.startWeek,
+                isLocked: !!p.isLocked
+            }));
             
-            dbPeriods.forEach(p => {
-                let actionHtml = '';
-                let lockBtnHtml = `<button class="btn-small ${p.isLocked ? 'btn-warning' : 'btn-info'}" onclick="toggleLockPeriod('${p.id}')" style="background-color: ${p.isLocked ? 'var(--warning)' : 'var(--info)'}; padding: 6px 16px;">${p.isLocked ? '🔓 Mở khóa' : '🔒 Khóa đợt'}</button>`;
+            schedule.forEach(p => {
+                let editBtnHtml = `<button class="btn-small btn-edit" onclick="openEditPeriodModal('${p.id}')" style="padding: 6px 12px;" title="${p.isLocked ? 'Mở khóa đợt để chỉnh sửa' : 'Chỉnh sửa tuần bắt đầu'}">✏️ Sửa</button>`;
+                let lockBtnHtml = `<button class="btn-small ${p.isLocked ? 'btn-warning' : 'btn-info'}" onclick="toggleLockPeriod('${p.id}')" style="background-color: ${p.isLocked ? 'var(--warning)' : 'var(--info)'}; padding: 6px 14px;">${p.isLocked ? '🔓 Mở khóa' : '🔒 Khóa đợt'}</button>`;
+                let actionHtml = editBtnHtml + ' ' + lockBtnHtml;
                 
                 if(p.id !== 'default') {
-                    actionHtml = lockBtnHtml + ` <button class="btn-small btn-del" onclick="deletePeriod('${p.id}')">Xóa</button>`;
-                } else {
-                    actionHtml = lockBtnHtml;
+                    actionHtml += ` <button class="btn-small btn-del" onclick="deletePeriod('${p.id}')">Xóa</button>`;
                 }
                 
                 let statusHtml = p.isLocked ? `<span class="badge badge-danger">Đã khóa</span>` : `<span class="badge badge-success">Đang mở</span>`;
 
                 tbody.innerHTML += `
-                    <tr>
+                    <tr data-period-id="${p.id}">
                         <td style="font-weight:700; color:var(--dark);">${p.name}</td>
                         <td style="text-align:center; font-weight:600;">${p.startWeek}</td>
-                        <td style="text-align:center; color:var(--text-muted);">--</td>
+                        <td style="text-align:center; color:var(--text-muted);"><b>${p.duration}</b> tuần <span style="font-size:12px;">(Tuần ${p.startWeek}–${p.endWeek})</span></td>
                         <td style="text-align:center;">${statusHtml}</td>
-                        <td style="text-align:center;">${actionHtml}</td>
+                        <td style="text-align:center; white-space:nowrap;">${actionHtml}</td>
                     </tr>
                 `;
             });
-            let rows = tbody.querySelectorAll("tr");
-            for(let i=0; i<dbPeriods.length; i++) {
-                let wStart = parseInt(dbPeriods[i].startWeek);
-                let wEnd = (i < dbPeriods.length - 1) ? parseInt(dbPeriods[i+1].startWeek) - 1 : 35;
-                let duration = wEnd - wStart + 1;
-                rows[i].querySelectorAll("td")[2].innerHTML = `<b>${duration}</b> tuần`;
-            }
         }
+
+        window.openEditPeriodModal = function(pid) {
+            const schedule = computePeriodScheduleList(dbPeriods);
+            const target = schedule.find(p => p.id === pid);
+            if (!target) return;
+            if (target.isLocked) {
+                showToast("Đợt này đang bị khóa! Vui lòng mở khóa trước khi chỉnh sửa tuần bắt đầu.", "warning");
+                return;
+            }
+            const idInput = document.getElementById("edit-period-id");
+            const weekInput = document.getElementById("edit-period-week");
+            const infoEl = document.getElementById("edit-period-current-info");
+            const modal = document.getElementById("edit-period-modal");
+            if (idInput) idInput.value = target.id;
+            if (weekInput) weekInput.value = String(target.startWeek);
+            if (infoEl) {
+                infoEl.innerHTML = `Đang chỉnh sửa: <b>${target.name}</b> — hiện bắt đầu từ <b>Tuần ${target.startWeek}</b> (Tuần ${target.startWeek}–${target.endWeek}, kéo dài ${target.duration} tuần)`;
+            }
+            window.previewEditPeriodImpact();
+            if (modal) modal.style.display = 'flex';
+            if (weekInput) {
+                setTimeout(() => { weekInput.focus(); weekInput.select(); }, 50);
+            }
+        };
+
+        window.closeEditPeriodModal = function() {
+            const modal = document.getElementById("edit-period-modal");
+            if (modal) modal.style.display = 'none';
+        };
+
+        window.previewEditPeriodImpact = function() {
+            const pid = document.getElementById("edit-period-id")?.value;
+            const rawWeek = document.getElementById("edit-period-week")?.value;
+            const previewEl = document.getElementById("edit-period-preview");
+            const confirmBtn = document.getElementById("btn-confirm-edit-period");
+            if (!previewEl) return;
+
+            const result = evaluatePeriodStartWeekChange(dbPeriods, pid, rawWeek);
+            if (!result.ok) {
+                const color = result.unchanged ? "var(--text-muted)" : "var(--danger)";
+                const icon = result.unchanged ? "ℹ️" : "⚠️";
+                previewEl.innerHTML = `<div style="color:${color}; font-weight:600;">${icon} ${result.error}</div>`;
+                if (confirmBtn) confirmBtn.disabled = true;
+                return;
+            }
+
+            if (confirmBtn) confirmBtn.disabled = false;
+            const hasRename = result.changes.some(c => c.oldName !== c.newName);
+            const itemsHtml = result.changes.map(c => {
+                const namePart = c.oldName !== c.newName
+                    ? `<b>${c.oldName}</b> → <b style="color:var(--primary);">${c.newName}</b>`
+                    : `<b>${c.newName}</b>`;
+                return `
+                    <li style="margin-bottom:6px; line-height:1.45;">
+                        ${namePart}: Tuần ${c.oldStartWeek}–${c.oldEndWeek} (${c.oldDuration} tuần)
+                        <span style="color:var(--primary); font-weight:700;">→ Tuần ${c.newStartWeek}–${c.newEndWeek} (${c.newDuration} tuần)</span>
+                    </li>
+                `;
+            }).join('');
+
+            const reorderNote = hasRename
+                ? `<div style="margin-top:8px; padding:7px 10px; background:var(--warning-light); color:var(--warning-hover); border-radius:6px; font-size:12px;">🔄 Thứ tự thời gian thay đổi: tên các đợt sẽ được đánh số lại tự động, toàn bộ dữ liệu phân công của từng đợt vẫn được giữ nguyên.</div>`
+                : '';
+
+            previewEl.innerHTML = `
+                <div style="font-weight:700; color:var(--dark); margin-bottom:8px;">📋 Các đợt liên quan sẽ tự động cập nhật (${result.changes.length} đợt):</div>
+                <ul style="margin:0; padding-left:18px; color:var(--text-main);">${itemsHtml}</ul>
+                ${reorderNote}
+            `;
+        };
+
+        window.submitEditPeriod = async function() {
+            const pid = document.getElementById("edit-period-id")?.value;
+            const rawWeek = document.getElementById("edit-period-week")?.value;
+            const result = evaluatePeriodStartWeekChange(dbPeriods, pid, rawWeek);
+            if (!result.ok) {
+                showToast(result.error, result.unchanged ? "warning" : "error");
+                return;
+            }
+
+            const prevPeriods = JSON.parse(JSON.stringify(dbPeriods));
+            dbPeriods = result.periods;
+
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.style.display = 'flex';
+            try {
+                await setDoc(doc(db, getCollectionName(), "pccm_periods"), { data: JSON.stringify(dbPeriods) });
+                renderPeriodsTable();
+                updatePeriodDropdown();
+                if (typeof syncVkPeriodFilterOptions === 'function') syncVkPeriodFilterOptions();
+                window.closeEditPeriodModal();
+                const affectedNames = result.changes.map(c => c.newName).join(', ');
+                showToast(`Đã cập nhật tuần bắt đầu & đồng bộ thông tin cho ${result.changes.length} đợt liên quan (${affectedNames})!`);
+            } catch (e) {
+                dbPeriods = prevPeriods;
+                showToast("Lỗi khi lưu thay đổi đợt: " + e.message, "error");
+            }
+            if (overlay) overlay.style.display = 'none';
+        };
 
         window.toggleLockPeriod = async function(pid) {
             let p = dbPeriods.find(x => x.id === pid);
@@ -1987,6 +2190,7 @@
                     await setDoc(doc(db, getCollectionName(), "pccm_periods"), { data: JSON.stringify(dbPeriods) });
                     renderPeriodsTable();
                     updatePeriodDropdown();
+                    if (typeof syncVkPeriodFilterOptions === 'function') syncVkPeriodFilterOptions();
                     showToast(`Đã ${msg} đợt thành công!`);
                 } catch(e) {
                     p.isLocked = !newStatus; 
